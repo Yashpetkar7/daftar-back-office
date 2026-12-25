@@ -1,0 +1,99 @@
+"use client";
+import { AlertTriangle, CheckCheck, Clock, Gauge, Inbox, Languages, List, MessageSquare, Phone, Sun, Ticket, Circle, Layers } from "lucide-react";
+import Link from "next/link";
+import { useParams, usePathname } from "next/navigation";
+import { useState } from "react";
+import { WorkspaceProvider, useWs } from "@/components/workspace";
+import { api, type Pack } from "@/lib/api";
+import { t, u } from "@/lib/i18n";
+import { Badge, Button, Select, Skeleton, cx, useToast } from "@/components/ui";
+
+const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  sun: Sun, inbox: Inbox, alert: AlertTriangle, check: CheckCheck, chat: MessageSquare, ticket: Ticket, phone: Phone, clock: Clock, gauge: Gauge, list: List,
+};
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const { ws, pack, lang, setLang, user, setUser, refresh, touch } = useWs();
+  const path = usePathname();
+  const toast = useToast();
+  const [packs, setPacks] = useState<Pack[] | null>(null);
+  const [switching, setSwitching] = useState(false);
+  async function openSwitch() { setSwitching(true); setPacks(await api<Pack[]>("/api/packs")); }
+  async function doSwitch(id: string) {
+    try {
+      await api(`/api/workspaces/${ws.id}/pack`, { body: { pack_id: id }, user: user.id });
+      await refresh(); touch(); setSwitching(false);
+      toast(lang === "ar" ? "تم تحميل الحزمة" : "Pack loaded with no code change", "success");
+    } catch (e: any) { toast(e.message, "danger"); }
+  }
+  return (
+    <div className="flex min-h-screen">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-e border-border bg-surface md:flex">
+        <Link href="/" className="flex items-center gap-2.5 px-5 py-5">
+          <span className="grid size-8 place-items-center rounded-md bg-navy text-[13px] font-semibold text-white">د</span>
+          <span className="text-[15px] font-semibold text-navy">Daftar</span>
+        </Link>
+        <nav className="flex-1 space-y-0.5 px-3" aria-label="Main">
+          {pack.menu.map((m) => {
+            const Icon = ICONS[m.icon] || Circle;
+            const href = `/w/${ws.id}/${m.id}`;
+            const on = path === href;
+            return (
+              <Link key={m.id} href={href} aria-current={on ? "page" : undefined}
+                className={cx("press flex items-center gap-2.5 rounded-md px-3 py-2 text-[14px]", on ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-surface-2 hover:text-text")}>
+                <Icon className="size-4" />{t(m.label, lang)}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="space-y-3 border-t border-border p-4">
+          <div>
+            <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted">{u("actingAs", lang)}</p>
+            <Select aria-label="Acting as" className="h-9 w-full text-[13px]" value={user.id} onChange={(e) => setUser(e.target.value)}>
+              {ws.users.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </Select>
+          </div>
+          <p className="text-[11px] leading-relaxed text-muted">{u("synthetic", lang)}</p>
+        </div>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-surface/85 px-6 py-3 backdrop-blur">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-semibold">{ws.name}</p>
+            <p className="truncate text-[12px] text-muted">{t(pack.banner, lang)}</p>
+          </div>
+          <Badge tone="accent"><Layers className="size-3" />{t(pack.name, lang)} v{pack.version}</Badge>
+          {user.role === "owner" && <Button size="sm" onClick={openSwitch}>{u("pack", lang)}</Button>}
+          <Button size="sm" variant="ghost" onClick={() => setLang(lang === "en" ? "ar" : "en")} icon={<Languages className="size-4" />}>{lang === "en" ? "العربية" : "English"}</Button>
+        </header>
+        {switching && (
+          <div className="fade border-b border-border bg-surface-2 px-6 py-3 text-[13px]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-muted">{lang === "ar" ? "اختر حزمة:" : "Switch business pack:"}</span>
+              {packs === null ? <Skeleton className="h-8 w-40" /> : packs.map((p) => (
+                <Button key={p.id} size="sm" variant={p.id === pack.id ? "primary" : "secondary"} onClick={() => doSwitch(p.id)}>{t(p.name, lang)}</Button>
+              ))}
+              {packs && packs.length < 2 && <span className="text-muted">The second pack (freight or FMCG) is added once it is chosen; switching then needs no code change.</span>}
+              <Button size="sm" variant="ghost" onClick={() => setSwitching(false)}>×</Button>
+            </div>
+          </div>
+        )}
+        <main key={pack.id} className="mx-auto w-full max-w-7xl flex-1 px-6 py-8">{children}</main>
+      </div>
+    </div>
+  );
+}
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  const { id } = useParams<{ id: string }>();
+  return (
+    <WorkspaceProvider id={id} fallback={(err) => (
+      <div className="grid min-h-screen place-items-center p-6">
+        {err ? <div className="max-w-md rounded-lg border border-danger/30 bg-danger-soft p-5 text-sm text-danger">{err} <Link href="/" className="ms-2 underline">Back to sign-up</Link></div>
+          : <div className="w-80 space-y-3"><Skeleton className="h-8" /><Skeleton className="h-40" /></div>}
+      </div>
+    )}>
+      <Shell>{children}</Shell>
+    </WorkspaceProvider>
+  );
+}

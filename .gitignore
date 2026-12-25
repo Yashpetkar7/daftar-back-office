@@ -1,6 +1,7 @@
 # secrets and local env
 .env
 .env.*
+!web/.env.example
 !.env.example
 *.key
 # python
@@ -22,3 +23,4 @@ web/.next/
 web/out/
 # misc
 .DS_Store
+web/tsconfig.tsbuildinfo
