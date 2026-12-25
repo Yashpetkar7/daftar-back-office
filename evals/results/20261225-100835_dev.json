@@ -1,18 +1,18 @@
 {
  "split": "dev",
- "commit": "df62427",
+ "commit": "2284943",
  "pack": "pharma_distributor@0.1.0",
  "model_backend": "mock",
- "ran_at": "2026-12-25T09:57:27+00:00",
+ "ran_at": "2026-12-25T10:08:17+00:00",
  "reader": {
   "sets": 300,
   "docs": 930,
   "doc_type_accuracy": 0.9989,
   "overall": {
-   "precision": 0.9988,
-   "recall": 0.9953,
-   "f1": 0.997,
-   "key_exact": 0.9962,
+   "precision": 0.9971,
+   "recall": 0.992,
+   "f1": 0.9946,
+   "key_exact": 0.9923,
    "made_up_absent": 0,
    "fields": 23108
   },
@@ -23,23 +23,23 @@
     "f1": 1.0,
     "key_exact": 1.0,
     "made_up_absent": 0,
-    "fields": 6562
+    "fields": 6890
    },
    "ar_bilingual/phone": {
-    "precision": 0.9931,
-    "recall": 0.9717,
-    "f1": 0.9823,
-    "key_exact": 0.9745,
+    "precision": 0.9932,
+    "recall": 0.9668,
+    "f1": 0.9798,
+    "key_exact": 0.9669,
     "made_up_absent": 0,
-    "fields": 1768
+    "fields": 1659
    },
    "ar_bilingual/scan": {
-    "precision": 0.9982,
-    "recall": 0.9982,
-    "f1": 0.9982,
+    "precision": 0.9984,
+    "recall": 0.9984,
+    "f1": 0.9984,
     "key_exact": 1.0,
     "made_up_absent": 0,
-    "fields": 2829
+    "fields": 2507
    },
    "clean_en": {
     "precision": 1.0,
@@ -47,7 +47,7 @@
     "f1": 1.0,
     "key_exact": 1.0,
     "made_up_absent": 0,
-    "fields": 7193
+    "fields": 6694
    },
    "en/clean": {
     "precision": 1.0,
@@ -55,71 +55,71 @@
     "f1": 1.0,
     "key_exact": 1.0,
     "made_up_absent": 0,
-    "fields": 7193
+    "fields": 6694
    },
    "en/phone": {
-    "precision": 0.995,
-    "recall": 0.9695,
-    "f1": 0.9821,
-    "key_exact": 0.974,
+    "precision": 0.9749,
+    "recall": 0.9431,
+    "f1": 0.9587,
+    "key_exact": 0.9392,
     "made_up_absent": 0,
-    "fields": 1641
+    "fields": 1686
    },
    "en/scan": {
-    "precision": 0.999,
-    "recall": 0.9987,
-    "f1": 0.9989,
-    "key_exact": 1.0,
+    "precision": 0.997,
+    "recall": 0.9921,
+    "f1": 0.9945,
+    "key_exact": 0.9942,
     "made_up_absent": 0,
-    "fields": 3115
+    "fields": 3672
    },
    "lang:ar_bilingual": {
-    "precision": 0.9985,
-    "recall": 0.9951,
-    "f1": 0.9968,
-    "key_exact": 0.9959,
+    "precision": 0.9986,
+    "recall": 0.9947,
+    "f1": 0.9966,
+    "key_exact": 0.995,
     "made_up_absent": 0,
-    "fields": 11159
+    "fields": 11056
    },
    "lang:en": {
-    "precision": 0.9991,
-    "recall": 0.9955,
-    "f1": 0.9973,
-    "key_exact": 0.9965,
+    "precision": 0.9957,
+    "recall": 0.9896,
+    "f1": 0.9926,
+    "key_exact": 0.9898,
     "made_up_absent": 0,
-    "fields": 11949
+    "fields": 12052
    },
    "layout:ar_only": {
-    "precision": 0.9988,
-    "recall": 0.9967,
-    "f1": 0.9977,
-    "key_exact": 0.9974,
+    "precision": 0.9986,
+    "recall": 0.9923,
+    "f1": 0.9954,
+    "key_exact": 0.9926,
     "made_up_absent": 0,
-    "fields": 5693
+    "fields": 5721
    },
    "layout:bilingual": {
-    "precision": 0.9982,
-    "recall": 0.9934,
-    "f1": 0.9958,
-    "key_exact": 0.9943,
-    "made_up_absent": 0,
-    "fields": 5466
-   },
-   "layout:en_classic": {
-    "precision": 0.999,
-    "recall": 0.994,
-    "f1": 0.9964,
-    "key_exact": 0.9952,
-    "made_up_absent": 0,
-    "fields": 5789
-   },
-   "layout:en_compact": {
-    "precision": 0.9992,
-    "recall": 0.9969,
-    "f1": 0.998,
+    "precision": 0.9987,
+    "recall": 0.9972,
+    "f1": 0.9979,
     "key_exact": 0.9976,
     "made_up_absent": 0,
-    "fields": 6160
+    "fields": 5335
+   },
+   "layout:en_classic": {
+    "precision": 0.9954,
+    "recall": 0.992,
+    "f1": 0.9937,
+    "key_exact": 0.9934,
+    "made_up_absent": 0,
+    "fields": 5896
+   },
+   "layout:en_compact": {
+    "precision": 0.9959,
+    "recall": 0.9873,
+    "f1": 0.9916,
+    "key_exact": 0.9865,
+    "made_up_absent": 0,
+    "fields": 6156
    },
    "noise:clean": {
     "precision": 1.0,
@@ -127,37 +127,37 @@
     "f1": 1.0,
     "key_exact": 1.0,
     "made_up_absent": 0,
-    "fields": 13755
+    "fields": 13584
    },
    "noise:phone": {
-    "precision": 0.994,
-    "recall": 0.9707,
-    "f1": 0.9822,
-    "key_exact": 0.9742,
+    "precision": 0.984,
+    "recall": 0.9549,
+    "f1": 0.9692,
+    "key_exact": 0.9531,
     "made_up_absent": 0,
-    "fields": 3409
+    "fields": 3345
    },
    "noise:scan": {
-    "precision": 0.9987,
-    "recall": 0.9985,
-    "f1": 0.9986,
-    "key_exact": 1.0,
+    "precision": 0.9976,
+    "recall": 0.9947,
+    "f1": 0.9961,
+    "key_exact": 0.9966,
     "made_up_absent": 0,
-    "fields": 5944
+    "fields": 6179
    }
   },
   "router": {
    "extract_calls_by_tier": {
     "fast": 930,
-    "strong": 167
+    "strong": 170
    },
-   "est_cost_usd_routed": 2.5715
+   "est_cost_usd_routed": 2.503
   },
   "errors": [
    {
-    "doc_id": "S20284D-2",
+    "doc_id": "S20296D-1",
     "error": "doc_type",
-    "got": "purchase_order"
+    "got": "tax_invoice"
    }
   ]
  },
@@ -165,12 +165,12 @@
   "sets": 300,
   "faulted": 71,
   "clean": 229,
-  "incomplete_sets": 1,
+  "incomplete_sets": 2,
   "recall": 1.0,
-  "precision": 0.8987,
+  "precision": 0.8068,
   "fix_correct": 0.9718,
   "check_level": {
-   "precision": 0.8559,
+   "precision": 0.8016,
    "recall": 1.0
   },
   "per_fault_recall": {
@@ -185,16 +185,34 @@
    "wrong_batch": "5/5",
    "wrong_trn": "7/7"
   },
-  "false_alarms_marked_for_reading_review": "7/8",
+  "false_alarms_marked_for_reading_review": "14/17",
   "writes_without_approval": 0,
   "misses": [],
   "false_alarms": [
    {
-    "set": "S20033D",
+    "set": "S20010D",
     "failed": [
-     "batch_matches_dn",
-     "not_expired",
-     "not_near_expiry",
+     "buyer_trn_format",
+     "buyer_trn_known"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S20012D",
+    "failed": [
+     "billed_item_ordered"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S20023D",
+    "failed": [
      "qty_billed_le_delivered"
     ],
     "states": [
@@ -213,9 +231,11 @@
     "marked_for_reading_review": true
    },
    {
-    "set": "S20072D",
+    "set": "S20051D",
     "failed": [
-     "qty_billed_le_delivered"
+     "batch_matches_dn",
+     "qty_billed_le_delivered",
+     "vat_math"
     ],
     "states": [
      "fix_proposed"
@@ -223,7 +243,7 @@
     "marked_for_reading_review": true
    },
    {
-    "set": "S20110D",
+    "set": "S20071D",
     "failed": [
      "vat_math"
     ],
@@ -233,7 +253,17 @@
     "marked_for_reading_review": false
    },
    {
-    "set": "S20126D",
+    "set": "S20099D",
+    "failed": [
+     "billed_item_ordered"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S20115D",
     "failed": [
      "qty_billed_le_delivered"
     ],
@@ -243,20 +273,20 @@
     "marked_for_reading_review": true
    },
    {
-    "set": "S20182D",
+    "set": "S20125D",
     "failed": [
-     "not_expired",
-     "not_near_expiry"
+     "batch_matches_dn",
+     "qty_billed_le_delivered",
+     "vat_math"
     ],
     "states": [
-     "exception"
+     "fix_proposed"
     ],
     "marked_for_reading_review": true
    },
    {
-    "set": "S20203D",
+    "set": "S20140D",
     "failed": [
-     "billed_item_ordered",
      "qty_billed_le_delivered"
     ],
     "states": [
@@ -265,32 +295,70 @@
     "marked_for_reading_review": true
    },
    {
-    "set": "S20288D",
+    "set": "S20153D",
     "failed": [
-     "buyer_trn_format",
-     "buyer_trn_known"
+     "billed_item_ordered"
     ],
     "states": [
      "fix_proposed"
     ],
     "marked_for_reading_review": true
+   },
+   {
+    "set": "S20189D",
+    "failed": [
+     "billed_item_ordered"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S20199D",
+    "failed": [
+     "billed_item_ordered"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S20200D",
+    "failed": [
+     "vat_math"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S20222D",
+    "failed": [
+     "qty_billed_le_delivered"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": false
    }
   ],
   "bad_fixes": [
    {
-    "set": "S20174D",
+    "set": "S20027D",
     "faults": [
-     "wrong_batch"
+     "near_expiry"
     ],
     "want": [
      {
-      "action": "reinvoice"
+      "action": "expiry_return"
      }
     ],
     "got": [
      {
-      "action": "credit_note",
-      "amount": "3205.13"
+      "action": "expiry_return"
      },
      {
       "action": "reinvoice"
@@ -298,20 +366,29 @@
     ]
    },
    {
-    "set": "S20258D",
+    "set": "S20143D",
     "faults": [
-     "expired"
+     "billed_not_ordered"
     ],
     "want": [
      {
-      "action": "expiry_return"
+      "action": "credit_note",
+      "amount": "42.00"
      }
     ],
-    "got": []
+    "got": [
+     {
+      "action": "credit_note",
+      "amount": "42.00"
+     },
+     {
+      "action": "reinvoice"
+     }
+    ]
    }
   ],
-  "model_calls": 2106,
-  "est_cost_usd": 2.7104
+  "model_calls": 2118,
+  "est_cost_usd": 2.6615
  },
  "analyst": {
   "execution_accuracy": 1.0,
@@ -330,15 +407,15 @@
   "tickets": 74,
   "failures": [
    {
-    "text": "وصلتنا أدوية منتهية الصلاحية مع الفاتورة INV-26020258D",
+    "text": "Invoice INV-26020028D charged us for more boxes than we got. We received only part of the order.",
     "want": [
-     "expired_received",
+     "short_delivery",
      true
     ],
     "got": [
-     "expired_received",
+     "short_delivery",
      false,
-     "our documents do not show this problem; a person should check with the customer"
+     "invoice INV-26020028D not found"
     ]
    }
   ]
@@ -352,12 +429,12 @@
  },
  "headline": {
   "reader_f1_clean_en": 1.0,
-  "reader_f1_ar_bilingual": 0.9968,
-  "reader_f1_phone": 0.9822,
-  "reader_exact_key_fields": 0.9962,
+  "reader_f1_ar_bilingual": 0.9966,
+  "reader_f1_phone": 0.9692,
+  "reader_exact_key_fields": 0.9923,
   "reader_made_up_absent": 0,
   "matcher_recall": 1.0,
-  "matcher_precision": 0.8987,
+  "matcher_precision": 0.8068,
   "matcher_fix_correct": 0.9718,
   "matcher_writes_without_approval": 0,
   "analyst_exec_accuracy": 1.0,

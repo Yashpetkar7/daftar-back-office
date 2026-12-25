@@ -58,24 +58,24 @@ ticket wordings the code never saw, and is run only at milestones. Latest scorec
 
 | Metric | Dev | Locked | Target (hosted model) |
 |---|---|---|---|
-| Reader field F1, clean English | 1.00 | 0.99 | 0.97 |
-| Reader field F1, Arabic and bilingual | 0.997 | 0.998 | 0.92 |
-| Reader field F1, phone photos (text noise) | 0.98 | 0.96 | 0.85 |
-| Reader exact match on batch, expiry, GTIN, amounts | 0.996 | 0.978 | 0.98 |
+| Reader field F1, clean English | 1.00 | 0.98 | 0.97 |
+| Reader field F1, Arabic and bilingual | 0.997 | 0.996 | 0.92 |
+| Reader field F1, phone photos (text noise) | 0.97 | 0.96 | 0.85 |
+| Reader exact match on batch, expiry, GTIN, amounts | 0.992 | 0.980 | 0.98 |
 | Made-up values on absent fields | 0 | 0 | 0 |
 | Matcher fault recall | 1.00 | 0.98 | 0.98 |
-| Matcher precision | 0.90 | 0.61 | 0.90 |
+| Matcher precision | 0.81 | 0.64 | 0.90 |
 | Correct fix proposed | 0.97 | 0.88 | 0.85 |
 | Writes without approval | 0 | 0 | 0 |
 | Analyst execution accuracy (120 questions) | 1.00 | 0.72 | 0.85 |
 | Analyst refusals (20 unsafe) | 20/20 | 20/20 | 20/20 |
-| Support agent (tickets) | 0.99 | 0.77 | 0.80 |
+| Support agent (tickets) | 0.99 | 0.84 | 0.80 |
 | Call agent line accuracy | 1.00 | 1.00 | 0.90 |
 
 Read these honestly: the stand-ins are rule systems written next to the generator, so dev scores are high by
 construction. The locked set shows where rules break on wording they have not seen (the analyst and support agent,
-and false alarms when a phone photo loses a row; 30 of 37 locked false alarms are marked "check the reading
-first"). Those gaps are what the hosted model is for, and these numbers are the baseline it must beat.
+and false alarms when a scan or phone photo garbles a number or loses a row: 30 of 33 locked false alarms, and 14 of
+17 dev ones, are marked "check the reading first"). Those gaps are what the hosted model is for, and these numbers are the baseline it must beat.
 The documents are text renders, not images: PDFs and photos need the hosted vision model.
 
 ## Repo map

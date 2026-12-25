@@ -18,8 +18,8 @@ from daftar.common import add_months, line_total, make_gtin, money, vat_of
 
 AS_OF = date(2026, 12, 24)  # the demo's "today"
 SELLER = {
-    "name_en": "Al Waha Medical Distribution LLC",
-    "name_ar": "الواحة للتوزيع الطبي ذ.م.م",
+    "name_en": "Daftar Demo Medical Distribution LLC",
+    "name_ar": "دفتر التجريبية للتوزيع الطبي ذ.م.م",
     "trn": "100234567800003",
     "address": "Dubai Investments Park, Dubai",
 }

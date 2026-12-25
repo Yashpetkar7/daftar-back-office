@@ -1,18 +1,18 @@
 {
  "split": "locked",
- "commit": "63652ea",
+ "commit": "2284943",
  "pack": "pharma_distributor@0.1.0",
  "model_backend": "mock",
- "ran_at": "2026-12-25T10:05:36+00:00",
+ "ran_at": "2026-12-25T10:08:35+00:00",
  "reader": {
   "sets": 300,
   "docs": 933,
-  "doc_type_accuracy": 0.9979,
+  "doc_type_accuracy": 0.9925,
   "overall": {
-   "precision": 0.9977,
-   "recall": 0.9744,
-   "f1": 0.9859,
-   "key_exact": 0.9777,
+   "precision": 0.9983,
+   "recall": 0.974,
+   "f1": 0.986,
+   "key_exact": 0.9798,
    "made_up_absent": 0,
    "fields": 23052
   },
@@ -23,119 +23,119 @@
     "f1": 1.0,
     "key_exact": 1.0,
     "made_up_absent": 0,
-    "fields": 7036
+    "fields": 6615
    },
    "ar_bilingual/phone": {
-    "precision": 0.9956,
-    "recall": 0.9841,
-    "f1": 0.9898,
-    "key_exact": 0.9882,
+    "precision": 0.9897,
+    "recall": 0.9708,
+    "f1": 0.9802,
+    "key_exact": 0.9742,
     "made_up_absent": 0,
-    "fields": 1387
+    "fields": 1882
    },
    "ar_bilingual/scan": {
-    "precision": 0.9986,
-    "recall": 0.9986,
-    "f1": 0.9986,
+    "precision": 0.9981,
+    "recall": 0.9981,
+    "f1": 0.9981,
     "key_exact": 1.0,
     "made_up_absent": 0,
-    "fields": 2867
+    "fields": 3094
    },
    "clean_en": {
     "precision": 1.0,
-    "recall": 0.9797,
-    "f1": 0.9897,
-    "key_exact": 0.9898,
+    "recall": 0.9634,
+    "f1": 0.9814,
+    "key_exact": 0.9717,
     "made_up_absent": 0,
-    "fields": 6994
+    "fields": 7075
    },
    "en/clean": {
     "precision": 1.0,
-    "recall": 0.9797,
-    "f1": 0.9897,
-    "key_exact": 0.9898,
+    "recall": 0.9634,
+    "f1": 0.9814,
+    "key_exact": 0.9717,
     "made_up_absent": 0,
-    "fields": 6994
+    "fields": 7075
    },
    "en/phone": {
-    "precision": 0.9802,
-    "recall": 0.8812,
-    "f1": 0.9281,
-    "key_exact": 0.8792,
+    "precision": 0.9925,
+    "recall": 0.8902,
+    "f1": 0.9386,
+    "key_exact": 0.9037,
     "made_up_absent": 0,
-    "fields": 1625
+    "fields": 1794
    },
    "en/scan": {
-    "precision": 0.9956,
-    "recall": 0.9275,
-    "f1": 0.9603,
-    "key_exact": 0.9262,
+    "precision": 0.9992,
+    "recall": 0.9684,
+    "f1": 0.9835,
+    "key_exact": 0.9833,
     "made_up_absent": 0,
-    "fields": 3143
+    "fields": 2592
    },
    "lang:ar_bilingual": {
-    "precision": 0.9991,
-    "recall": 0.9977,
-    "f1": 0.9984,
-    "key_exact": 0.9986,
+    "precision": 0.9978,
+    "recall": 0.9947,
+    "f1": 0.9963,
+    "key_exact": 0.9958,
     "made_up_absent": 0,
-    "fields": 11290
+    "fields": 11591
    },
    "lang:en": {
-    "precision": 0.9963,
-    "recall": 0.9521,
-    "f1": 0.9737,
-    "key_exact": 0.9577,
+    "precision": 0.9987,
+    "recall": 0.9531,
+    "f1": 0.9754,
+    "key_exact": 0.9637,
     "made_up_absent": 0,
-    "fields": 11762
+    "fields": 11461
    },
    "layout:ar_rtl": {
-    "precision": 0.9991,
-    "recall": 0.9977,
-    "f1": 0.9984,
-    "key_exact": 0.9986,
+    "precision": 0.9978,
+    "recall": 0.9947,
+    "f1": 0.9963,
+    "key_exact": 0.9958,
     "made_up_absent": 0,
-    "fields": 11290
+    "fields": 11591
    },
    "layout:en_form": {
-    "precision": 0.9963,
-    "recall": 0.9521,
-    "f1": 0.9737,
-    "key_exact": 0.9577,
+    "precision": 0.9987,
+    "recall": 0.9531,
+    "f1": 0.9754,
+    "key_exact": 0.9637,
     "made_up_absent": 0,
-    "fields": 11762
+    "fields": 11461
    },
    "noise:clean": {
     "precision": 1.0,
-    "recall": 0.9899,
-    "f1": 0.9949,
-    "key_exact": 0.9949,
+    "recall": 0.9811,
+    "f1": 0.9905,
+    "key_exact": 0.9853,
     "made_up_absent": 0,
-    "fields": 14030
+    "fields": 13690
    },
    "noise:phone": {
-    "precision": 0.9876,
-    "recall": 0.9286,
-    "f1": 0.9572,
-    "key_exact": 0.9296,
+    "precision": 0.991,
+    "recall": 0.9314,
+    "f1": 0.9603,
+    "key_exact": 0.9401,
     "made_up_absent": 0,
-    "fields": 3012
+    "fields": 3676
    },
    "noise:scan": {
-    "precision": 0.9971,
-    "recall": 0.9614,
-    "f1": 0.9789,
-    "key_exact": 0.9612,
+    "precision": 0.9986,
+    "recall": 0.9845,
+    "f1": 0.9915,
+    "key_exact": 0.9925,
     "made_up_absent": 0,
-    "fields": 6010
+    "fields": 5686
    }
   },
   "router": {
    "extract_calls_by_tier": {
-    "fast": 931,
-    "strong": 307
+    "fast": 927,
+    "strong": 321
    },
-   "est_cost_usd_routed": 3.6096
+   "est_cost_usd_routed": 3.6613
   },
   "errors": [
    {
@@ -144,7 +144,32 @@
     "got": null
    },
    {
-    "doc_id": "S30270L-2",
+    "doc_id": "S30062L-1",
+    "error": "doc_type",
+    "got": null
+   },
+   {
+    "doc_id": "S30088L-1",
+    "error": "doc_type",
+    "got": null
+   },
+   {
+    "doc_id": "S30185L-1",
+    "error": "doc_type",
+    "got": null
+   },
+   {
+    "doc_id": "S30225L-3",
+    "error": "doc_type",
+    "got": "purchase_order"
+   },
+   {
+    "doc_id": "S30258L-1",
+    "error": "doc_type",
+    "got": null
+   },
+   {
+    "doc_id": "S30286L-2",
     "error": "doc_type",
     "got": null
    }
@@ -154,47 +179,48 @@
   "sets": 300,
   "faulted": 59,
   "clean": 241,
-  "incomplete_sets": 4,
+  "incomplete_sets": 6,
   "recall": 0.9831,
-  "precision": 0.6105,
+  "precision": 0.6374,
   "fix_correct": 0.8793,
   "check_level": {
-   "precision": 0.6165,
+   "precision": 0.6074,
    "recall": 0.988
   },
   "per_fault_recall": {
    "billed_not_ordered": "5/5",
    "duplicate_invoice": "5/5",
    "expired": "8/8",
-   "near_expiry": "11/12",
-   "price_drift": "4/4",
+   "near_expiry": "12/12",
+   "price_drift": "3/4",
    "short_delivery": "10/10",
    "uom_mixup": "4/4",
    "vat_error": "8/8",
    "wrong_batch": "5/5",
    "wrong_trn": "9/9"
   },
-  "false_alarms_marked_for_reading_review": "30/37",
+  "false_alarms_marked_for_reading_review": "30/33",
   "writes_without_approval": 0,
   "misses": [
    {
-    "set": "S30200L",
+    "set": "S30162L",
     "faults": [
-     "near_expiry"
+     "price_drift"
     ],
     "states": [
      "fix_proposed"
     ],
     "failed": [
-     "qty_billed_le_delivered"
+     "billed_item_ordered"
     ]
    }
   ],
   "false_alarms": [
    {
-    "set": "S30017L",
+    "set": "S30007L",
     "failed": [
-     "qty_billed_le_delivered"
+     "price_matches_po",
+     "vat_math"
     ],
     "states": [
      "fix_proposed"
@@ -202,17 +228,7 @@
     "marked_for_reading_review": true
    },
    {
-    "set": "S30019L",
-    "failed": [
-     "qty_billed_le_delivered"
-    ],
-    "states": [
-     "fix_proposed"
-    ],
-    "marked_for_reading_review": true
-   },
-   {
-    "set": "S30027L",
+    "set": "S30013L",
     "failed": [
      "not_expired",
      "not_near_expiry"
@@ -223,19 +239,9 @@
     "marked_for_reading_review": true
    },
    {
-    "set": "S30030L",
+    "set": "S30020L",
     "failed": [
      "qty_billed_le_delivered"
-    ],
-    "states": [
-     "fix_proposed"
-    ],
-    "marked_for_reading_review": false
-   },
-   {
-    "set": "S30036L",
-    "failed": [
-     "batch_matches_dn"
     ],
     "states": [
      "fix_proposed"
@@ -243,9 +249,9 @@
     "marked_for_reading_review": true
    },
    {
-    "set": "S30039L",
+    "set": "S30030L",
     "failed": [
-     "billed_item_ordered"
+     "qty_billed_le_delivered"
     ],
     "states": [
      "fix_proposed"
@@ -260,41 +266,12 @@
     "states": [
      "fix_proposed"
     ],
-    "marked_for_reading_review": false
-   },
-   {
-    "set": "S30044L",
-    "failed": [
-     "qty_billed_le_delivered"
-    ],
-    "states": [
-     "fix_proposed"
-    ],
     "marked_for_reading_review": true
    },
    {
-    "set": "S30045L",
+    "set": "S30043L",
     "failed": [
-     "qty_billed_le_delivered"
-    ],
-    "states": [
-     "fix_proposed"
-    ],
-    "marked_for_reading_review": false
-   },
-   {
-    "set": "S30047L",
-    "failed": [
-     "vat_math"
-    ],
-    "states": [
-     "fix_proposed"
-    ],
-    "marked_for_reading_review": true
-   },
-   {
-    "set": "S30049L",
-    "failed": [
+     "price_matches_po",
      "vat_math"
     ],
     "states": [
@@ -310,12 +287,12 @@
     "states": [
      "fix_proposed"
     ],
-    "marked_for_reading_review": true
+    "marked_for_reading_review": false
    },
    {
-    "set": "S30064L",
+    "set": "S30055L",
     "failed": [
-     "qty_billed_le_delivered",
+     "price_matches_po",
      "vat_math"
     ],
     "states": [
@@ -324,9 +301,9 @@
     "marked_for_reading_review": true
    },
    {
-    "set": "S30066L",
+    "set": "S30073L",
     "failed": [
-     "batch_matches_dn"
+     "qty_billed_le_delivered"
     ],
     "states": [
      "fix_proposed"
@@ -334,7 +311,57 @@
     "marked_for_reading_review": true
    },
    {
-    "set": "S30082L",
+    "set": "S30096L",
+    "failed": [
+     "qty_billed_le_delivered"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S30097L",
+    "failed": [
+     "billed_item_ordered"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S30100L",
+    "failed": [
+     "qty_billed_le_delivered"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S30107L",
+    "failed": [
+     "qty_billed_le_delivered"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": false
+   },
+   {
+    "set": "S30110L",
+    "failed": [
+     "qty_billed_le_delivered"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S30112L",
     "failed": [
      "qty_billed_le_delivered"
     ],
@@ -346,9 +373,28 @@
   ],
   "bad_fixes": [
    {
-    "set": "S30117L",
+    "set": "S30025L",
     "faults": [
-     "uom_mixup"
+     "near_expiry"
+    ],
+    "want": [
+     {
+      "action": "expiry_return"
+     }
+    ],
+    "got": [
+     {
+      "action": "expiry_return"
+     },
+     {
+      "action": "reinvoice"
+     }
+    ]
+   },
+   {
+    "set": "S30065L",
+    "faults": [
+     "wrong_trn"
     ],
     "want": [
      {
@@ -358,7 +404,7 @@
     "got": [
      {
       "action": "credit_note",
-      "amount": "762.00"
+      "amount": "312.50"
      },
      {
       "action": "reinvoice"
@@ -366,7 +412,26 @@
     ]
    },
    {
-    "set": "S30143L",
+    "set": "S30076L",
+    "faults": [
+     "expired"
+    ],
+    "want": [
+     {
+      "action": "expiry_return"
+     }
+    ],
+    "got": [
+     {
+      "action": "expiry_return"
+     },
+     {
+      "action": "reinvoice"
+     }
+    ]
+   },
+   {
+    "set": "S30111L",
     "faults": [
      "expired"
     ],
@@ -398,80 +463,43 @@
     "got": [
      {
       "action": "credit_note",
-      "amount": "1349.75"
+      "amount": "842.25"
      }
     ]
    },
    {
-    "set": "S30162L",
-    "faults": [
-     "price_drift"
-    ],
-    "want": [
-     {
-      "action": "credit_note",
-      "amount": "61.74"
-     }
-    ],
-    "got": [
-     {
-      "action": "credit_note",
-      "amount": "11685.49"
-     }
-    ]
-   },
-   {
-    "set": "S30202L",
-    "faults": [
-     "vat_error"
-    ],
-    "want": [
-     {
-      "action": "credit_note",
-      "amount": "52.80"
-     }
-    ],
-    "got": [
-     {
-      "action": "credit_note",
-      "amount": "1108.80"
-     }
-    ]
-   },
-   {
-    "set": "S30252L",
-    "faults": [
-     "duplicate_invoice"
-    ],
-    "want": [
-     {
-      "action": "void_duplicate"
-     }
-    ],
-    "got": [
-     {
-      "action": "reinvoice"
-     },
-     {
-      "action": "void_duplicate"
-     }
-    ]
-   },
-   {
-    "set": "S30257L",
+    "set": "S30173L",
     "faults": [
      "short_delivery"
     ],
     "want": [
      {
       "action": "credit_note",
-      "amount": "4040.00"
+      "amount": "151.25"
      }
     ],
     "got": [
      {
       "action": "credit_note",
-      "amount": "4040.00"
+      "amount": "211.25"
+     }
+    ]
+   },
+   {
+    "set": "S30204L",
+    "faults": [
+     "vat_error"
+    ],
+    "want": [
+     {
+      "action": "credit_note",
+      "amount": "94.90"
+     }
+    ],
+    "got": [
+     {
+      "action": "credit_note",
+      "amount": "94.90"
      },
      {
       "action": "reinvoice"
@@ -479,8 +507,8 @@
     ]
    }
   ],
-  "model_calls": 2267,
-  "est_cost_usd": 3.7963
+  "model_calls": 2273,
+  "est_cost_usd": 3.833
  },
  "analyst": {
   "execution_accuracy": 0.7167,
@@ -615,7 +643,7 @@
   ]
  },
  "support": {
-  "accuracy": 0.7742,
+  "accuracy": 0.8387,
   "ticket_type_accuracy": 0.871,
   "tickets": 62,
   "failures": [
@@ -632,30 +660,6 @@
     ]
    },
    {
-    "text": "Stock from INV-26030051L is short dated, it expires in a few weeks.",
-    "want": [
-     "expired_received",
-     true
-    ],
-    "got": [
-     "expired_received",
-     false,
-     "invoice INV-26030051L not found"
-    ]
-   },
-   {
-    "text": "Stock from INV-26030076L is short dated, it expires in a few weeks.",
-    "want": [
-     "expired_received",
-     true
-    ],
-    "got": [
-     "expired_received",
-     false,
-     "invoice INV-26030076L not found"
-    ]
-   },
-   {
     "text": "You overcharged us on INV-26030162L, that's not the rate we agreed.",
     "want": [
      "wrong_price",
@@ -664,7 +668,7 @@
     "got": [
      "wrong_price",
      false,
-     "invoice INV-26030162L not found"
+     "our documents do not show this problem; a person should check with the customer"
     ]
    },
    {
@@ -688,19 +692,7 @@
     "got": [
      "expired_received",
      false,
-     "our documents do not show this problem; a person should check with the customer"
-    ]
-   },
-   {
-    "text": "Tax amount on INV-26030202L is wrong.",
-    "want": [
-     "vat_error",
-     true
-    ],
-    "got": [
-     "vat_error",
-     false,
-     "invoice INV-26030202L not found"
+     "invoice INV-26030200L not found"
     ]
    },
    {
@@ -752,18 +744,6 @@
     ]
    },
    {
-    "text": "Stock from INV-26030281L is short dated, it expires in a few weeks.",
-    "want": [
-     "expired_received",
-     true
-    ],
-    "got": [
-     "expired_received",
-     false,
-     "invoice INV-26030281L not found"
-    ]
-   },
-   {
     "text": "Hi, regarding inv INV-26030044L: 3 cartons never arrived but they are on the bill.",
     "want": [
      "short_delivery",
@@ -797,18 +777,18 @@
   "failures": []
  },
  "headline": {
-  "reader_f1_clean_en": 0.9897,
-  "reader_f1_ar_bilingual": 0.9984,
-  "reader_f1_phone": 0.9572,
-  "reader_exact_key_fields": 0.9777,
+  "reader_f1_clean_en": 0.9814,
+  "reader_f1_ar_bilingual": 0.9963,
+  "reader_f1_phone": 0.9603,
+  "reader_exact_key_fields": 0.9798,
   "reader_made_up_absent": 0,
   "matcher_recall": 0.9831,
-  "matcher_precision": 0.6105,
+  "matcher_precision": 0.6374,
   "matcher_fix_correct": 0.8793,
   "matcher_writes_without_approval": 0,
   "analyst_exec_accuracy": 0.7167,
   "analyst_refusals": "20/20",
-  "support_accuracy": 0.7742,
+  "support_accuracy": 0.8387,
   "calls_line_accuracy": 1.0
  },
  "targets": {

@@ -14,7 +14,7 @@ export default function SignUp() {
   const [packs, setPacks] = useState<Pack[] | null>(null);
   const [err, setErr] = useState<string>();
   const [step, setStep] = useState(1);
-  const [name, setName] = useState("Al Waha Medical Distribution");
+  const [name, setName] = useState("Demo Medical Distribution");
   const [packId, setPackId] = useState<string>("");
   const [other, setOther] = useState("");
   const [answers, setAnswers] = useState<Record<string, Answer>>({});

@@ -26,6 +26,6 @@ Plan dates from the capstone scope: M1 Jan 3, M2 Jan 10, M3 Jan 24, M4 Jan 31 (f
 ## Known gaps (honest list)
 - Documents are text renders; no images yet.
 - Matcher precision drops on unseen layouts when a phone photo loses a row (most such cases are flagged "check the reading").
-- Analyst and support stand-ins only know the phrasings they were written for (locked scores 0.72 and 0.77).
+- Analyst and support stand-ins only know the phrasings they were written for (locked scores 0.72 and 0.84).
 - DSO KPI is a simple estimate (outstanding / average daily sales over 180 days).
 - VAT rates per product are an assumption (prescription medicines 0%, supplements 5%); check with a tax adviser.
