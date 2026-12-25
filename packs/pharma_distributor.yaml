@@ -1,0 +1,296 @@
+# Daftar business pack: pharma distributor (UAE)
+# Everything business-specific lives here. The engine reads it; no pharma word is in engine code.
+# Checked against packs/pack.schema.json (generated from backend/daftar/packs/schema.py) at load time.
+
+meta:
+  id: pharma_distributor
+  version: 0.1.0
+  name: {en: Pharma distributor, ar: موزع أدوية}
+  description:
+    en: Medicine and medical supply distributor selling on credit to pharmacies, clinics and hospitals. Checks batch, expiry and GS1 codes.
+    ar: موزع أدوية ومستلزمات طبية يبيع بالآجل للصيدليات والعيادات والمستشفيات. يتحقق من التشغيلة وتاريخ الانتهاء ورموز GS1.
+  currency: AED
+
+onboarding:
+  - id: credit_terms_days
+    ask: {en: "What are your usual credit terms?", ar: "ما هي مدة الائتمان المعتادة لديكم؟"}
+    type: choice
+    options: [30, 60, 90]
+    default: 60
+  - id: order_channels
+    ask: {en: "How do orders reach you?", ar: "كيف تصلكم الطلبات؟"}
+    type: multi
+    options: [calls, whatsapp, email_pdf, portal]
+    default: [calls, email_pdf]
+  - id: near_expiry_months
+    ask: {en: "Flag stock that expires within how many months of delivery?", ar: "نبّهني إلى البضاعة التي تنتهي صلاحيتها خلال كم شهرًا من التسليم؟"}
+    type: int
+    default: 6
+  - id: repacks
+    ask: {en: "Do you repack into your own cartons (SSCC codes)?", ar: "هل تعيدون التعبئة في كراتين خاصة بكم (رموز SSCC)؟"}
+    type: bool
+    default: false
+  - id: seller_trn
+    ask: {en: "Your VAT TRN (15 digits)", ar: "رقم التسجيل الضريبي (15 رقمًا)"}
+    type: text
+    default: "100234567800003"
+
+roles: [owner, clerk, approver, pharmacist_in_charge, sales_rep, viewer]
+approval_levels:
+  clerk: [clerk, approver, owner]
+  pharmacist: [pharmacist_in_charge]
+
+documents:
+  purchase_order:
+    name: {en: Purchase order, ar: أمر شراء}
+    keywords: ["purchase order", "p.o.", "order form", "أمر شراء", "طلب شراء"]
+    fields:
+      - {name: po_number, type: code, required: true, label: {en: PO number, ar: رقم أمر الشراء},
+         synonyms: ["PO No", "PO Number", "P.O. No", "Purchase Order No", "Purchase Order Number", "Order No", "Order Number", "PO #", "PO#", "رقم أمر الشراء", "رقم الطلب", "أمر الشراء رقم"]}
+      - {name: customer_name, type: string, label: {en: Customer, ar: العميل},
+         synonyms: ["Customer", "Customer Name", "Buyer", "Ordered By", "From", "العميل", "اسم العميل", "المشتري"]}
+      - {name: customer_trn, type: trn, label: {en: Customer TRN, ar: الرقم الضريبي للعميل},
+         synonyms: ["Customer TRN", "Buyer TRN", "TRN", "الرقم الضريبي للعميل", "الرقم الضريبي"]}
+      - {name: order_date, type: date, required: true, label: {en: Order date, ar: تاريخ الطلب},
+         synonyms: ["Order Date", "PO Date", "Date", "Dated", "تاريخ الطلب", "تاريخ أمر الشراء", "التاريخ"]}
+    line_fields:
+      - {name: gtin, type: gtin, required: true, label: {en: GTIN, ar: الرقم العالمي}, synonyms: ["GTIN", "Barcode", "EAN", "Item Code", "الباركود", "الرقم العالمي"]}
+      - {name: description, type: string, label: {en: Item, ar: الصنف}, synonyms: ["Description", "Item", "Product", "الصنف", "الوصف", "المنتج"]}
+      - {name: qty, type: int, required: true, label: {en: Qty, ar: الكمية}, synonyms: ["Qty", "Quantity", "Qty Ordered", "الكمية", "الكمية المطلوبة"]}
+      - {name: unit_price, type: money, required: true, label: {en: Unit price, ar: سعر الوحدة}, synonyms: ["Unit Price", "Price", "Rate", "سعر الوحدة", "السعر"]}
+
+  delivery_note:
+    name: {en: Delivery note, ar: إشعار تسليم}
+    keywords: ["delivery note", "delivery order", "goods delivered", "proof of delivery", "إشعار تسليم", "مذكرة تسليم", "إذن تسليم"]
+    fields:
+      - {name: dn_number, type: code, required: true, label: {en: DN number, ar: رقم إشعار التسليم},
+         synonyms: ["Delivery Note No", "Delivery Note Number", "DN No", "DN Number", "DN #", "DN#", "D.N. No", "رقم إشعار التسليم", "رقم مذكرة التسليم", "رقم إذن التسليم"]}
+      - {name: po_number, type: code, required: true, label: {en: PO number, ar: رقم أمر الشراء},
+         synonyms: ["PO No", "PO Number", "P.O. No", "Your PO", "Customer PO", "Order No", "PO #", "PO#", "رقم أمر الشراء", "رقم الطلب"]}
+      - {name: customer_name, type: string, label: {en: Customer, ar: العميل},
+         synonyms: ["Deliver To", "Ship To", "Customer", "Consignee", "التسليم إلى", "العميل", "المستلم"]}
+      - {name: delivery_date, type: date, required: true, label: {en: Delivery date, ar: تاريخ التسليم},
+         synonyms: ["Delivery Date", "Delivered On", "Date", "Dispatch Date", "تاريخ التسليم", "تاريخ الإرسال", "التاريخ"]}
+    line_fields:
+      - {name: gtin, type: gtin, required: true, label: {en: GTIN, ar: الرقم العالمي}, synonyms: ["GTIN", "Barcode", "EAN", "Item Code", "الباركود", "الرقم العالمي"]}
+      - {name: description, type: string, label: {en: Item, ar: الصنف}, synonyms: ["Description", "Item", "Product", "الصنف", "الوصف"]}
+      - {name: batch, type: batch, required: true, label: {en: Batch, ar: التشغيلة}, synonyms: ["Batch", "Lot", "Batch No", "Lot No", "التشغيلة", "رقم التشغيلة", "الدفعة"]}
+      - {name: expiry, type: date, required: true, label: {en: Expiry, ar: تاريخ الانتهاء}, synonyms: ["Expiry", "Exp", "Expiry Date", "Exp Date", "Best Before", "تاريخ الانتهاء", "الانتهاء"]}
+      - {name: qty_delivered, type: int, required: true, label: {en: Qty delivered, ar: الكمية المسلمة}, synonyms: ["Qty", "Qty Delivered", "Quantity", "Delivered", "الكمية", "الكمية المسلمة"]}
+
+  tax_invoice:
+    name: {en: Tax invoice, ar: فاتورة ضريبية}
+    keywords: ["tax invoice", "invoice", "فاتورة ضريبية", "فاتورة"]
+    fields:
+      - {name: invoice_number, type: code, required: true, label: {en: Invoice number, ar: رقم الفاتورة},
+         synonyms: ["Invoice No", "Invoice Number", "Tax Invoice No", "Inv No", "Invoice #", "INV#", "Inv. No", "رقم الفاتورة", "فاتورة رقم"]}
+      - {name: po_number, type: code, required: true, label: {en: PO number, ar: رقم أمر الشراء},
+         synonyms: ["PO No", "PO Number", "P.O. No", "Your PO", "Customer PO", "Order No", "PO #", "PO#", "Your Ref", "رقم أمر الشراء", "رقم الطلب"]}
+      - {name: seller_trn, type: trn, required: true, label: {en: Seller TRN, ar: الرقم الضريبي للمورد},
+         synonyms: ["Seller TRN", "Supplier TRN", "Our TRN", "TRN", "الرقم الضريبي للمورد", "الرقم الضريبي للبائع"]}
+      - {name: buyer_trn, type: trn, required: true, label: {en: Buyer TRN, ar: الرقم الضريبي للعميل},
+         synonyms: ["Buyer TRN", "Customer TRN", "Recipient TRN", "Bill To TRN", "الرقم الضريبي للعميل", "الرقم الضريبي للمشتري"]}
+      - {name: customer_name, type: string, label: {en: Customer, ar: العميل},
+         synonyms: ["Bill To", "Customer", "Customer Name", "Sold To", "فاتورة إلى", "العميل", "اسم العميل"]}
+      - {name: invoice_date, type: date, required: true, label: {en: Invoice date, ar: تاريخ الفاتورة},
+         synonyms: ["Invoice Date", "Date of Issue", "Date", "Dated", "تاريخ الفاتورة", "تاريخ الإصدار", "التاريخ"]}
+      - {name: due_date, type: date, label: {en: Due date, ar: تاريخ الاستحقاق},
+         synonyms: ["Due Date", "Payment Due", "Pay By", "تاريخ الاستحقاق", "يستحق في"]}
+      - {name: subtotal, type: money, required: true, label: {en: Subtotal, ar: المجموع قبل الضريبة},
+         synonyms: ["Subtotal", "Sub Total", "Total excl. VAT", "Taxable Amount", "Net Amount", "المجموع قبل الضريبة", "المبلغ الخاضع للضريبة", "المجموع الفرعي"]}
+      - {name: vat_total, type: money, required: true, label: {en: VAT, ar: ضريبة القيمة المضافة},
+         synonyms: ["VAT Amount", "Total VAT", "VAT 5%", "VAT", "ضريبة القيمة المضافة", "مبلغ الضريبة", "الضريبة"]}
+      - {name: total_with_vat, type: money, required: true, label: {en: Total incl. VAT, ar: الإجمالي شامل الضريبة},
+         synonyms: ["Total incl. VAT", "Total Amount Due", "Grand Total", "Amount Due", "Total", "الإجمالي شامل الضريبة", "المبلغ المستحق", "الإجمالي"]}
+    line_fields:
+      - {name: gtin, type: gtin, required: true, label: {en: GTIN, ar: الرقم العالمي}, synonyms: ["GTIN", "Barcode", "EAN", "Item Code", "الباركود", "الرقم العالمي"]}
+      - {name: description, type: string, label: {en: Item, ar: الصنف}, synonyms: ["Description", "Item", "Product", "الصنف", "الوصف"]}
+      - {name: batch, type: batch, required: true, label: {en: Batch, ar: التشغيلة}, synonyms: ["Batch", "Lot", "Batch No", "Lot No", "التشغيلة", "الدفعة"]}
+      - {name: qty, type: int, required: true, label: {en: Qty, ar: الكمية}, synonyms: ["Qty", "Quantity", "Qty Billed", "الكمية"]}
+      - {name: unit_price, type: money, required: true, label: {en: Unit price, ar: سعر الوحدة}, synonyms: ["Unit Price", "Price", "Rate", "سعر الوحدة", "السعر"]}
+      - {name: vat_rate, type: percent, required: true, label: {en: VAT %, ar: نسبة الضريبة}, synonyms: ["VAT %", "VAT Rate", "Tax %", "نسبة الضريبة"]}
+      - {name: line_total, type: money, required: true, label: {en: Amount, ar: المبلغ}, synonyms: ["Amount", "Line Total", "Net", "Total", "المبلغ", "الإجمالي"]}
+
+  return_note:
+    name: {en: Return note, ar: إشعار مرتجع}
+    keywords: ["return note", "goods return", "returned goods", "إشعار مرتجع", "مرتجع"]
+    fields:
+      - {name: return_number, type: code, required: true, label: {en: Return number, ar: رقم المرتجع}, synonyms: ["Return No", "Return Number", "RN No", "رقم المرتجع"]}
+      - {name: invoice_number, type: code, required: true, label: {en: Invoice number, ar: رقم الفاتورة}, synonyms: ["Invoice No", "Against Invoice", "رقم الفاتورة"]}
+      - {name: po_number, type: code, label: {en: PO number, ar: رقم أمر الشراء}, synonyms: ["PO No", "PO Number", "رقم أمر الشراء"]}
+      - {name: return_date, type: date, label: {en: Return date, ar: تاريخ الإرجاع}, synonyms: ["Return Date", "Date", "تاريخ الإرجاع", "التاريخ"]}
+    line_fields:
+      - {name: gtin, type: gtin, required: true, label: {en: GTIN, ar: الرقم العالمي}, synonyms: ["GTIN", "Barcode"]}
+      - {name: description, type: string, label: {en: Item, ar: الصنف}, synonyms: ["Description", "Item"]}
+      - {name: batch, type: batch, required: true, label: {en: Batch, ar: التشغيلة}, synonyms: ["Batch", "Lot"]}
+      - {name: expiry, type: date, label: {en: Expiry, ar: تاريخ الانتهاء}, synonyms: ["Expiry", "Exp"]}
+      - {name: qty_returned, type: int, required: true, label: {en: Qty returned, ar: الكمية المرتجعة}, synonyms: ["Qty", "Qty Returned"]}
+
+entities:
+  customers: {key: id, columns: [id, name_en, name_ar, trn, emirate, type, credit_terms_days], label: {en: Pharmacies and clinics, ar: الصيدليات والعيادات}}
+  products: {key: gtin, columns: [gtin, name_en, name_ar, pack_size, unit, price_aed, vat_rate], label: {en: Medicines, ar: الأدوية}}
+  batches: {key: batch, columns: [gtin, batch, expiry, qty_on_hand], label: {en: Batches, ar: التشغيلات}}
+
+matching:
+  aliases: {po: purchase_order, dn: delivery_note, invoice: tax_invoice}
+  anchor: po
+  set: [po, dn, invoice]
+  link_by: po_number
+  line_key: gtin
+  line_name: description
+  fuzzy: {date_window_days: 10, min_line_overlap: 0.6}
+  checks:
+    - {id: gtin_valid, type: gs1_checksum, field: invoice.gtin, severity: block, fixes: [reinvoice],
+       label: {en: "GTIN check digit is valid", ar: "رقم GTIN صحيح"}}
+    - {id: billed_item_ordered, type: line_present, left: invoice.gtin, right: po.gtin, severity: block, fixes: [credit_note],
+       label: {en: "Every billed item was ordered", ar: "كل صنف في الفاتورة موجود في أمر الشراء"}}
+    - {id: qty_billed_le_delivered, type: within_tolerance, left: invoice.qty, right: dn.qty_delivered, op: le, tol: 0, severity: block, fixes: [credit_note],
+       label: {en: "Billed quantity is not more than delivered", ar: "الكمية المفوترة لا تزيد عن المسلمة"}}
+    - {id: price_matches_po, type: within_tolerance, left: invoice.unit_price, right: po.unit_price, op: le, tol_pct: 0.5, severity: block, fixes: [credit_note],
+       label: {en: "Invoice price matches the PO (0.5% tolerance)", ar: "سعر الفاتورة يطابق أمر الشراء"}}
+    - {id: batch_matches_dn, type: equals, left: invoice.batch, right: dn.batch, severity: block, fixes: [reinvoice],
+       label: {en: "Invoice batch matches the delivered batch", ar: "التشغيلة في الفاتورة تطابق المسلمة"}}
+    - {id: not_expired, type: date_after, field: dn.expiry, ref: dn.delivery_date, min_months: 0, severity: block, fixes: [expiry_return],
+       label: {en: "Stock was not expired on delivery", ar: "البضاعة لم تكن منتهية عند التسليم"}}
+    - {id: not_near_expiry, type: date_after, field: dn.expiry, ref: dn.delivery_date, min_months: "{near_expiry_months}", severity: warn, fixes: [expiry_return],
+       label: {en: "Stock is outside the near-expiry window", ar: "البضاعة خارج فترة قرب الانتهاء"}}
+    - {id: buyer_trn_format, type: trn_format, field: invoice.buyer_trn, severity: block, fixes: [reinvoice],
+       label: {en: "Buyer TRN has 15 digits", ar: "الرقم الضريبي للعميل من 15 رقمًا"}}
+    - {id: buyer_trn_known, type: in_master_data, field: invoice.buyer_trn, table: customers, column: trn, severity: block, fixes: [reinvoice],
+       label: {en: "Buyer TRN belongs to a known customer", ar: "الرقم الضريبي يعود لعميل معروف"}}
+    - {id: vat_math, type: sum_matches, doc: invoice, severity: block, fixes: [credit_note, reinvoice],
+       label: {en: "Line totals and VAT add up", ar: "مجاميع الأسطر والضريبة صحيحة"}}
+    - {id: not_duplicate, type: not_duplicate, doc: invoice, keys: [invoice_number, seller_trn], severity: block, fixes: [void_duplicate],
+       label: {en: "Invoice is not a duplicate", ar: "الفاتورة ليست مكررة"}}
+
+actions:
+  - {id: credit_note, tool: erp.create_credit_note, approval: clerk, max_auto_amount_aed: 0, label: {en: Credit note, ar: إشعار دائن}}
+  - {id: reinvoice, tool: erp.create_invoice, approval: clerk, max_auto_amount_aed: 0, label: {en: Corrected invoice, ar: فاتورة مصححة}}
+  - {id: void_duplicate, tool: erp.void_invoice, approval: clerk, max_auto_amount_aed: 0, label: {en: Void duplicate invoice, ar: إلغاء الفاتورة المكررة}}
+  - {id: expiry_return, tool: wms.create_return, approval: pharmacist, max_auto_amount_aed: 0, label: {en: Return of expiring stock, ar: إرجاع بضاعة قريبة الانتهاء}}
+  - {id: redeliver, tool: wms.create_redelivery, approval: clerk, max_auto_amount_aed: 0, label: {en: Redeliver missing items, ar: إعادة تسليم الناقص}}
+
+tickets:
+  - id: short_delivery
+    label: {en: Short delivery, ar: نقص في التسليم}
+    keywords: ["short", "only received", "we got", "received only", "missing", "less than", "not delivered", "ناقص", "نقص", "استلمنا فقط", "وصلنا فقط", "لم يصل", "لم نستلم"]
+    evidence: [dn, invoice]
+    resolutions: [credit_note, redeliver]
+    checks: [qty_billed_le_delivered]
+    reply:
+      en: "Dear {customer}, thank you for flagging invoice {invoice_number}. We checked the delivery note and you are right: {detail}. We have prepared a credit note of AED {amount} for your approval."
+      ar: "عزيزنا {customer}، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. راجعنا إشعار التسليم وملاحظتكم صحيحة: {detail}. أعددنا إشعارًا دائنًا بمبلغ {amount} درهم."
+  - id: wrong_price
+    label: {en: Wrong price, ar: سعر غير صحيح}
+    keywords: ["price", "overcharged", "charged more", "higher than", "rate is wrong", "agreed price", "السعر", "سعر", "أعلى من", "السعر المتفق"]
+    evidence: [po, invoice]
+    resolutions: [credit_note]
+    checks: [price_matches_po]
+    reply:
+      en: "Dear {customer}, thank you for flagging invoice {invoice_number}. The price on the invoice is above your PO: {detail}. We have prepared a credit note of AED {amount}."
+      ar: "عزيزنا {customer}، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. السعر في الفاتورة أعلى من أمر الشراء: {detail}. أعددنا إشعارًا دائنًا بمبلغ {amount} درهم."
+  - id: expired_received
+    label: {en: Expired or near-expiry stock, ar: بضاعة منتهية أو قريبة الانتهاء}
+    keywords: ["expired", "expiry", "expires", "near expiry", "short dated", "منتهي", "منتهية", "انتهاء الصلاحية", "قريبة الانتهاء"]
+    evidence: [dn]
+    resolutions: [expiry_return]
+    checks: [not_expired, not_near_expiry]
+    reply:
+      en: "Dear {customer}, thank you for flagging invoice {invoice_number}. We confirm {detail}. Our pharmacist will arrange a return."
+      ar: "عزيزنا {customer}، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. نؤكد {detail}. سيقوم الصيدلي لدينا بترتيب الإرجاع."
+  - id: wrong_batch
+    label: {en: Wrong batch on invoice, ar: تشغيلة خاطئة في الفاتورة}
+    keywords: ["batch", "lot number", "wrong lot", "التشغيلة", "رقم الدفعة", "الدفعة"]
+    evidence: [dn, invoice]
+    resolutions: [reinvoice]
+    checks: [batch_matches_dn]
+    reply:
+      en: "Dear {customer}, thank you for flagging invoice {invoice_number}. The batch on the invoice differs from the one we delivered: {detail}. We will send a corrected invoice."
+      ar: "عزيزنا {customer}، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. التشغيلة في الفاتورة تختلف عن المسلمة: {detail}. سنرسل فاتورة مصححة."
+  - id: duplicate_invoice
+    label: {en: Billed twice, ar: فاتورة مكررة}
+    keywords: ["twice", "duplicate", "billed again", "same invoice", "double", "مرتين", "مكررة", "مكرر"]
+    evidence: [invoice]
+    resolutions: [void_duplicate]
+    checks: [not_duplicate]
+    reply:
+      en: "Dear {customer}, thank you for flagging invoice {invoice_number}. {detail}. We will void the duplicate."
+      ar: "عزيزنا {customer}، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. {detail}. سنلغي الفاتورة المكررة."
+  - id: vat_error
+    label: {en: VAT error, ar: خطأ في الضريبة}
+    keywords: ["vat", "tax amount", "tax is wrong", "الضريبة", "ضريبة القيمة المضافة"]
+    evidence: [invoice]
+    resolutions: [credit_note, reinvoice]
+    checks: [vat_math]
+    reply:
+      en: "Dear {customer}, thank you for flagging invoice {invoice_number}. {detail}. We will correct it."
+      ar: "عزيزنا {customer}، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. {detail}. سنقوم بتصحيحها."
+
+analytics:
+  views:
+    - name: v_ar_aging
+      description: {en: "One row per invoice with what is still owed and how late it is", ar: "صف لكل فاتورة مع المبلغ المتبقي ومدة التأخير"}
+      columns: {customer_id: customer id, customer_name_en: customer name in English, customer_name_ar: customer name in Arabic, emirate: emirate, customer_type: pharmacy clinic or hospital, invoice_number: invoice number, invoice_date: invoice date, due_date: due date, amount_aed: invoice total incl VAT, paid_aed: amount paid, outstanding_aed: amount still owed, days_overdue: days past due date (0 if not due), aging_bucket: current 1-30 31-60 61-90 90+, is_disputed: 1 if the invoice has an open dispute}
+    - name: v_open_disputes
+      description: {en: "Open disputes found by the matcher or raised by customers", ar: "النزاعات المفتوحة"}
+      columns: {customer_id: customer id, customer_name_en: customer name, customer_name_ar: customer name in Arabic, invoice_number: invoice number, reason: check or ticket type, disputed_aed: amount in dispute, opened_date: date opened, status: open or proposed}
+    - name: v_near_expiry_stock
+      description: {en: "Stock on hand with months left before expiry", ar: "المخزون مع الأشهر المتبقية قبل الانتهاء"}
+      columns: {gtin: product GTIN, product_name_en: product name, product_name_ar: product name in Arabic, batch: batch, expiry: expiry date, qty_on_hand: units on hand, value_aed: stock value, months_to_expiry: months left}
+    - name: v_returns_by_customer
+      description: {en: "Returns per customer", ar: "المرتجعات لكل عميل"}
+      columns: {customer_id: customer id, customer_name_en: customer name, customer_name_ar: customer name in Arabic, returns_count: number of returns, returned_value_aed: value returned}
+    - name: v_sales_by_customer
+      description: {en: "Sales per customer and month", ar: "المبيعات لكل عميل وشهر"}
+      columns: {customer_id: customer id, customer_name_en: customer name, customer_name_ar: customer name in Arabic, emirate: emirate, month: YYYY-MM, invoices: invoice count, sales_aed: total incl VAT}
+  kpis:
+    - {id: overdue_aed, label: {en: Overdue, ar: متأخر السداد}, format: aed, sql: "SELECT COALESCE(SUM(outstanding_aed),0) AS v FROM v_ar_aging WHERE days_overdue > 0"}
+    - {id: disputed_aed, label: {en: In dispute, ar: قيد النزاع}, format: aed, sql: "SELECT COALESCE(SUM(disputed_aed),0) AS v FROM v_open_disputes"}
+    - {id: near_expiry_value_aed, label: {en: Near-expiry stock, ar: مخزون قريب الانتهاء}, format: aed, sql: "SELECT COALESCE(SUM(value_aed),0) AS v FROM v_near_expiry_stock WHERE months_to_expiry < {near_expiry_months}"}
+    - {id: dso_days, label: {en: Days sales outstanding, ar: أيام التحصيل}, format: days, sql: "SELECT ROUND(COALESCE(SUM(outstanding_aed),0) / MAX((SELECT SUM(sales_aed) FROM v_sales_by_customer) / 180.0, 1), 1) AS v FROM v_ar_aging"}
+  glossary:
+    customer: [pharmacy, pharmacies, clinic, clinics, hospital, customer, customers, client, صيدلية, الصيدليات, صيدليات, عيادة, العيادات, مستشفى, العملاء, عميل]
+    overdue: [overdue, late, past due, unpaid, متأخر, متأخرة, المتأخرة, متأخرين, المتأخرين]
+    disputed: [disputed, dispute, disputes, in dispute, نزاع, متنازع, النزاعات]
+    near_expiry: [near expiry, expiring, short dated, قريبة الانتهاء, تنتهي]
+    returns: [returns, returned, مرتجعات, المرتجعات]
+    sales: [sales, sold, revenue, مبيعات, المبيعات]
+
+ui:
+  accent: "#087F94"
+  banner:
+    en: "Pharma pack active: checks GS1 codes, batch, expiry and the 3-way match on every order."
+    ar: "حزمة الأدوية مفعّلة: تتحقق من رموز GS1 والتشغيلة وتاريخ الانتهاء والمطابقة الثلاثية لكل طلب."
+  labels:
+    customer: {en: Pharmacy, ar: صيدلية}
+    customers: {en: Pharmacies, ar: الصيدليات}
+    product: {en: Medicine, ar: دواء}
+    products: {en: Medicines, ar: الأدوية}
+    order_set: {en: Order, ar: طلب}
+    approver_hint: {en: "Expiry returns need the pharmacist in charge.", ar: "إرجاع البضاعة القريبة الانتهاء يحتاج موافقة الصيدلي المسؤول."}
+  menu:
+    - {id: home, label: {en: Today, ar: اليوم}, icon: sun}
+    - {id: inbox, label: {en: Inbox, ar: الوارد}, icon: inbox}
+    - {id: exceptions, label: {en: Exceptions, ar: الاستثناءات}, icon: alert}
+    - {id: approvals, label: {en: Approvals, ar: الموافقات}, icon: check}
+    - {id: analyst, label: {en: Ask Daftar, ar: اسأل دفتر}, icon: chat}
+    - {id: tickets, label: {en: Pharmacy tickets, ar: تذاكر الصيدليات}, icon: ticket}
+    - {id: calls, label: {en: Sales calls, ar: مكالمات المبيعات}, icon: phone}
+    - {id: stock, label: {en: Near-expiry stock, ar: مخزون قريب الانتهاء}, icon: clock}
+    - {id: control, label: {en: Control room, ar: غرفة التحكم}, icon: gauge}
+    - {id: audit, label: {en: Audit log, ar: سجل التدقيق}, icon: list}
+
+evals:
+  targets:
+    reader_f1_clean_en: 0.97
+    reader_f1_ar_bilingual: 0.92
+    reader_f1_phone: 0.85
+    reader_exact_key_fields: 0.98
+    reader_made_up_absent: 0
+    matcher_recall: 0.98
+    matcher_precision: 0.90
+    matcher_fix_correct: 0.85
+    analyst_exec_accuracy: 0.85
+    analyst_refusals: 1.0
+    support_accuracy: 0.80
+    calls_line_accuracy: 0.90

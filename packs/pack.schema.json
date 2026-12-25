@@ -1,0 +1,889 @@
+{
+  "$defs": {
+    "Action": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "tool": {
+          "pattern": "^[a-z]+\\.[a-z_]+$",
+          "title": "Tool",
+          "type": "string"
+        },
+        "approval": {
+          "title": "Approval",
+          "type": "string"
+        },
+        "max_auto_amount_aed": {
+          "default": 0.0,
+          "title": "Max Auto Amount Aed",
+          "type": "number"
+        },
+        "label": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Label",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "tool",
+        "approval"
+      ],
+      "title": "Action",
+      "type": "object"
+    },
+    "Analytics": {
+      "additionalProperties": false,
+      "properties": {
+        "views": {
+          "items": {
+            "$ref": "#/$defs/ViewSpec"
+          },
+          "title": "Views",
+          "type": "array"
+        },
+        "kpis": {
+          "items": {
+            "$ref": "#/$defs/Kpi"
+          },
+          "title": "Kpis",
+          "type": "array"
+        },
+        "glossary": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "default": {},
+          "title": "Glossary",
+          "type": "object"
+        }
+      },
+      "required": [
+        "views",
+        "kpis"
+      ],
+      "title": "Analytics",
+      "type": "object"
+    },
+    "Check": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "equals",
+            "within_tolerance",
+            "date_after",
+            "in_master_data",
+            "sum_matches",
+            "not_duplicate",
+            "gs1_checksum",
+            "trn_format",
+            "line_present"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "block",
+            "warn"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "label": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Label",
+          "type": "object"
+        },
+        "left": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Left"
+        },
+        "right": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Right"
+        },
+        "field": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Field"
+        },
+        "op": {
+          "default": "abs",
+          "enum": [
+            "abs",
+            "le",
+            "ge"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "tol": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tol"
+        },
+        "tol_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tol Pct"
+        },
+        "min_months": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Months"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ref"
+        },
+        "table": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Table"
+        },
+        "column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Column"
+        },
+        "keys": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Keys"
+        },
+        "doc": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Doc"
+        },
+        "fixes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Fixes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "severity"
+      ],
+      "title": "Check",
+      "type": "object"
+    },
+    "DocumentType": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Name",
+          "type": "object"
+        },
+        "keywords": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Keywords",
+          "type": "array"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/FieldSpec"
+          },
+          "title": "Fields",
+          "type": "array"
+        },
+        "line_fields": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FieldSpec"
+          },
+          "title": "Line Fields",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "keywords",
+        "fields"
+      ],
+      "title": "DocumentType",
+      "type": "object"
+    },
+    "EntitySpec": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "label": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Label",
+          "type": "object"
+        }
+      },
+      "required": [
+        "key",
+        "columns"
+      ],
+      "title": "EntitySpec",
+      "type": "object"
+    },
+    "Evals": {
+      "additionalProperties": false,
+      "properties": {
+        "targets": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "default": {},
+          "title": "Targets",
+          "type": "object"
+        }
+      },
+      "title": "Evals",
+      "type": "object"
+    },
+    "FieldSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "default": "string",
+          "enum": [
+            "string",
+            "code",
+            "date",
+            "money",
+            "number",
+            "int",
+            "trn",
+            "gtin",
+            "batch",
+            "percent"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "label": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Label",
+          "type": "object"
+        },
+        "synonyms": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Synonyms",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "FieldSpec",
+      "type": "object"
+    },
+    "FuzzyLink": {
+      "additionalProperties": false,
+      "properties": {
+        "date_window_days": {
+          "default": 10,
+          "title": "Date Window Days",
+          "type": "integer"
+        },
+        "min_line_overlap": {
+          "default": 0.6,
+          "title": "Min Line Overlap",
+          "type": "number"
+        }
+      },
+      "title": "FuzzyLink",
+      "type": "object"
+    },
+    "Kpi": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Label",
+          "type": "object"
+        },
+        "sql": {
+          "title": "Sql",
+          "type": "string"
+        },
+        "format": {
+          "default": "aed",
+          "enum": [
+            "aed",
+            "days",
+            "percent",
+            "count"
+          ],
+          "title": "Format",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "sql"
+      ],
+      "title": "Kpi",
+      "type": "object"
+    },
+    "Matching": {
+      "additionalProperties": false,
+      "properties": {
+        "aliases": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "object"
+        },
+        "anchor": {
+          "title": "Anchor",
+          "type": "string"
+        },
+        "set": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Set",
+          "type": "array"
+        },
+        "link_by": {
+          "title": "Link By",
+          "type": "string"
+        },
+        "line_key": {
+          "default": "gtin",
+          "title": "Line Key",
+          "type": "string"
+        },
+        "line_name": {
+          "default": "description",
+          "title": "Line Name",
+          "type": "string"
+        },
+        "fuzzy": {
+          "$ref": "#/$defs/FuzzyLink",
+          "default": {
+            "date_window_days": 10,
+            "min_line_overlap": 0.6
+          }
+        },
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/Check"
+          },
+          "title": "Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "aliases",
+        "anchor",
+        "set",
+        "link_by",
+        "checks"
+      ],
+      "title": "Matching",
+      "type": "object"
+    },
+    "MenuItem": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Label",
+          "type": "object"
+        },
+        "icon": {
+          "default": "circle",
+          "title": "Icon",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "title": "MenuItem",
+      "type": "object"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{2,40}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Version",
+          "type": "string"
+        },
+        "name": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Name",
+          "type": "object"
+        },
+        "description": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Description",
+          "type": "object"
+        },
+        "currency": {
+          "default": "AED",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "name"
+      ],
+      "title": "Meta",
+      "type": "object"
+    },
+    "OnboardingQuestion": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "ask": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Ask",
+          "type": "object"
+        },
+        "type": {
+          "enum": [
+            "choice",
+            "int",
+            "bool",
+            "text",
+            "multi"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "options": {
+          "anyOf": [
+            {
+              "items": {},
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Options"
+        },
+        "default": {
+          "default": null,
+          "title": "Default"
+        },
+        "help": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Help",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "ask",
+        "type"
+      ],
+      "title": "OnboardingQuestion",
+      "type": "object"
+    },
+    "TicketType": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Label",
+          "type": "object"
+        },
+        "keywords": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Keywords",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "resolutions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Resolutions",
+          "type": "array"
+        },
+        "checks": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Checks",
+          "type": "array"
+        },
+        "reply": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Reply",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "keywords",
+        "evidence",
+        "resolutions"
+      ],
+      "title": "TicketType",
+      "type": "object"
+    },
+    "UI": {
+      "additionalProperties": false,
+      "properties": {
+        "labels": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "title": "Labels",
+          "type": "object"
+        },
+        "menu": {
+          "items": {
+            "$ref": "#/$defs/MenuItem"
+          },
+          "title": "Menu",
+          "type": "array"
+        },
+        "accent": {
+          "default": "#087F94",
+          "title": "Accent",
+          "type": "string"
+        },
+        "banner": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Banner",
+          "type": "object"
+        }
+      },
+      "required": [
+        "labels",
+        "menu"
+      ],
+      "title": "UI",
+      "type": "object"
+    },
+    "ViewSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^v_[a-z0-9_]+$",
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Description",
+          "type": "object"
+        },
+        "columns": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Columns",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "columns"
+      ],
+      "title": "ViewSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "$ref": "#/$defs/Meta"
+    },
+    "onboarding": {
+      "items": {
+        "$ref": "#/$defs/OnboardingQuestion"
+      },
+      "title": "Onboarding",
+      "type": "array"
+    },
+    "roles": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Roles",
+      "type": "array"
+    },
+    "approval_levels": {
+      "additionalProperties": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": "Approval Levels",
+      "type": "object"
+    },
+    "documents": {
+      "additionalProperties": {
+        "$ref": "#/$defs/DocumentType"
+      },
+      "title": "Documents",
+      "type": "object"
+    },
+    "entities": {
+      "additionalProperties": {
+        "$ref": "#/$defs/EntitySpec"
+      },
+      "title": "Entities",
+      "type": "object"
+    },
+    "matching": {
+      "$ref": "#/$defs/Matching"
+    },
+    "actions": {
+      "items": {
+        "$ref": "#/$defs/Action"
+      },
+      "title": "Actions",
+      "type": "array"
+    },
+    "tickets": {
+      "items": {
+        "$ref": "#/$defs/TicketType"
+      },
+      "title": "Tickets",
+      "type": "array"
+    },
+    "analytics": {
+      "$ref": "#/$defs/Analytics"
+    },
+    "ui": {
+      "$ref": "#/$defs/UI"
+    },
+    "evals": {
+      "$ref": "#/$defs/Evals",
+      "default": {
+        "targets": {}
+      }
+    }
+  },
+  "required": [
+    "meta",
+    "onboarding",
+    "roles",
+    "approval_levels",
+    "documents",
+    "entities",
+    "matching",
+    "actions",
+    "tickets",
+    "analytics",
+    "ui"
+  ],
+  "title": "Pack",
+  "type": "object"
+}
