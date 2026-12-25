@@ -1,9 +1,9 @@
 {
  "split": "dev",
- "commit": "2284943",
+ "commit": "ab5ffb5",
  "pack": "pharma_distributor@0.1.0",
  "model_backend": "mock",
- "ran_at": "2026-12-25T10:08:17+00:00",
+ "ran_at": "2026-12-25T10:11:52+00:00",
  "reader": {
   "sets": 300,
   "docs": 930,

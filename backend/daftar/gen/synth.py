@@ -290,9 +290,18 @@ def make_order_set(rng: random.Random, m: Master, idx: int, on: date, prefix: st
                           "unit_price": l["unit_price"], "vat_rate": l["vat_rate"], "line_total": str(lt)})
     credit_lines: list[dict] = []
     buyer_trn = c["trn"]
+    touched: set[int] = set()  # one planted line fault per line, so two faults never cancel out
+
+    def pick_line(cands=None):
+        cands = [i for i in (range(len(lines)) if cands is None else cands) if i not in touched]
+        if not cands:
+            return None
+        k_ = rng.choice(cands)
+        touched.add(k_)
+        return k_
 
     if "short_delivery" in faults:
-        k = rng.randrange(len(lines))
+        k = pick_line()
         if lines[k]["qty"] < 2:
             lines[k]["qty"] += 2
             po["lines"][k]["qty"] = lines[k]["qty"]
@@ -302,8 +311,9 @@ def make_order_set(rng: random.Random, m: Master, idx: int, on: date, prefix: st
         dn_lines[k]["qty_delivered"] = lines[k]["qty"] - short
         credit_lines.append({"gtin": lines[k]["gtin"], "batch": lines[k]["batch"], "qty": short,
                              "unit_price": lines[k]["unit_price"], "vat_rate": lines[k]["vat_rate"], "reason": "short_delivery"})
+    if "price_drift" in faults and (k := pick_line()) is None:
+        faults.remove("price_drift")
     if "price_drift" in faults:
-        k = rng.randrange(len(lines))
         po_price = money(lines[k]["unit_price"])
         new_price = money(po_price * Decimal(str(rng.choice([1.03, 1.05, 1.08, 1.1, 1.15]))))
         if new_price <= po_price * Decimal("1.005"):
@@ -312,16 +322,16 @@ def make_order_set(rng: random.Random, m: Master, idx: int, on: date, prefix: st
         inv_lines[k]["line_total"] = str(line_total(inv_lines[k]["qty"], new_price))
         credit_lines.append({"gtin": lines[k]["gtin"], "batch": lines[k]["batch"], "qty": inv_lines[k]["qty"],
                              "unit_price": str(new_price - po_price), "vat_rate": lines[k]["vat_rate"], "reason": "price_drift"})
+    if "wrong_batch" in faults and (k := pick_line()) is None:
+        faults.remove("wrong_batch")
     if "wrong_batch" in faults:
-        k = rng.randrange(len(lines))
         others = [b for b in m.batches_for(lines[k]["gtin"]) if b["batch"] != lines[k]["batch"]]
         wrong = others[0]["batch"] if others else lines[k]["batch"][:-2] + "77"
         inv_lines[k]["batch"] = wrong
         expected_fixes.append({"action": "reinvoice"})
     if "uom_mixup" in faults:
-        cand = [i for i, l in enumerate(lines) if m.product(l["gtin"])["strips_per_box"] > 1]
-        if cand:
-            k = rng.choice(cand)
+        k = pick_line([i for i, l in enumerate(lines) if m.product(l["gtin"])["strips_per_box"] > 1])
+        if k is not None:
             s = m.product(lines[k]["gtin"])["strips_per_box"]
             inv_lines[k]["qty"] = lines[k]["qty"] * s
             inv_lines[k]["unit_price"] = str(money(money(lines[k]["unit_price"]) / s))

@@ -1,9 +1,9 @@
 {
  "split": "locked",
- "commit": "2284943",
+ "commit": "ab5ffb5",
  "pack": "pharma_distributor@0.1.0",
  "model_backend": "mock",
- "ran_at": "2026-12-25T10:08:35+00:00",
+ "ran_at": "2026-12-25T10:12:11+00:00",
  "reader": {
   "sets": 300,
   "docs": 933,
@@ -508,7 +508,7 @@
    }
   ],
   "model_calls": 2273,
-  "est_cost_usd": 3.833
+  "est_cost_usd": 3.8331
  },
  "analyst": {
   "execution_accuracy": 0.7167,
