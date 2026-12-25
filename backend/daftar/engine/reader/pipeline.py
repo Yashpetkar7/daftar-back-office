@@ -41,6 +41,7 @@ class ClassifyOut(BaseModel):
 class ExtractOut(BaseModel):
     fields: dict[str, FieldValue]
     lines: list[dict[str, FieldValue]]
+    row_gaps: int = Field(ge=0, default=0)
 
 
 @mock_task("classify_document", ClassifyOut)
@@ -65,6 +66,8 @@ def _problems(doc_type: str, pack: Pack, ex: dict) -> list[str]:
             probs.append(f"missing:{f.name}")
     if not ex["lines"] and dt.line_fields:
         probs.append("no_lines")
+    if ex.get("row_gaps"):
+        probs.append(f"rows_missing:{ex['row_gaps']}")
     for i, ln in enumerate(ex["lines"]):
         for f in dt.line_fields:
             v = ln.get(f.name, {}).get("value")

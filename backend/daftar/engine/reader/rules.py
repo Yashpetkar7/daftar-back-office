@@ -56,6 +56,12 @@ class LabelIndex:
             return votes[0]
         if tier != "strong":
             return None
+        # OCR folding for labels: digits that look like letters inside words (8arcode -> barcode)
+        folded = [re.sub(r"(?<=[a-z])[0158]|[0158](?=[a-z])", lambda m: {"0": "o", "1": "l", "5": "s", "8": "b"}[m.group(0)], p) for p in parts]
+        for p in folded:
+            if p in self.exact:
+                return self.exact[p]
+        parts = parts + folded
         best, best_len = None, 0
         for p in parts:
             for k, fname in self.exact.items():
@@ -265,7 +271,8 @@ def extract(text: str, doc: DocumentType, tier: str) -> dict:
                 v, c = parse_value(hidx.fields[fname].type, nxt, tier)
                 if v is not None:
                     fields[fname] = {"value": v, "confidence": round(c * 0.95, 3), "source": f"{line.strip()} / {nxt.strip()}"}
-    return {"fields": fields, "lines": lines_out}
+    gaps = row_gaps(lines_out)
+    return {"fields": fields, "lines": lines_out, "row_gaps": gaps}
 
 
 def _cells(line: str) -> list[str]:
@@ -309,6 +316,9 @@ def _read_table(lines, start, lidx, doc, tier):
             cells = cells[:desc_col] + [" ".join(cells[desc_col:desc_col + extra + 1])] + cells[desc_col + extra + 1:]
         rows_used.add(i)
         item: dict[str, dict] = {}
+        nums = [normalise_digits(cells[j]).strip() for j, f in enumerate(colmap) if f is None and j < len(cells)]
+        if nums and nums[0].isdigit():
+            item["_row_no"] = int(nums[0])
         for j, f in enumerate(colmap):
             if f is None or j >= len(cells):
                 continue
@@ -317,6 +327,15 @@ def _read_table(lines, start, lidx, doc, tier):
         _finish_item(item, doc)
         out.append(item)
     return out, rows_used
+
+
+def row_gaps(lines: list[dict]) -> int:
+    """Rows numbered 1..n on the document: a gap means a row was lost (fold, glare, cut-off photo)."""
+    nums = [ln.pop("_row_no") for ln in lines if "_row_no" in ln]
+    if len(nums) < 1:
+        return 0
+    expected = set(range(1, max(nums) + 1))
+    return len(expected - set(nums))
 
 
 ITEM_START = re.compile(r"^\s*(\d+)\)\s*(.+)$")

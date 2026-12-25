@@ -286,8 +286,8 @@ class Pack(Strict):
         for a in self.actions:
             if a.approval not in self.approval_levels:
                 errs.append(f"action {a.id}: unknown approval level {a.approval!r}")
-            if a.max_auto_amount_aed < 0:
-                errs.append(f"action {a.id}: max_auto_amount_aed must be >= 0")
+            if a.max_auto_amount_aed != 0:
+                errs.append(f"action {a.id}: max_auto_amount_aed is reserved and must be 0 (a person approves every write)")
         for lvl, roles in self.approval_levels.items():
             for r in roles:
                 if r not in self.roles:

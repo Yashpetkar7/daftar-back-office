@@ -144,7 +144,7 @@ matching:
        label: {en: "GTIN check digit is valid", ar: "رقم GTIN صحيح"}}
     - {id: billed_item_ordered, type: line_present, left: invoice.gtin, right: po.gtin, severity: block, fixes: [credit_note],
        label: {en: "Every billed item was ordered", ar: "كل صنف في الفاتورة موجود في أمر الشراء"}}
-    - {id: qty_billed_le_delivered, type: within_tolerance, left: invoice.qty, right: dn.qty_delivered, op: le, tol: 0, severity: block, fixes: [credit_note],
+    - {id: qty_billed_le_delivered, type: within_tolerance, left: invoice.qty, right: dn.qty_delivered, op: le, tol: 0, severity: block, fixes: [credit_note, reinvoice],
        label: {en: "Billed quantity is not more than delivered", ar: "الكمية المفوترة لا تزيد عن المسلمة"}}
     - {id: price_matches_po, type: within_tolerance, left: invoice.unit_price, right: po.unit_price, op: le, tol_pct: 0.5, severity: block, fixes: [credit_note],
        label: {en: "Invoice price matches the PO (0.5% tolerance)", ar: "سعر الفاتورة يطابق أمر الشراء"}}
