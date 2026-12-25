@@ -246,7 +246,7 @@ analytics:
   kpis:
     - {id: overdue_aed, label: {en: Overdue, ar: متأخر السداد}, format: aed, sql: "SELECT COALESCE(SUM(outstanding_aed),0) AS v FROM v_ar_aging WHERE days_overdue > 0"}
     - {id: disputed_aed, label: {en: In dispute, ar: قيد النزاع}, format: aed, sql: "SELECT COALESCE(SUM(disputed_aed),0) AS v FROM v_open_disputes"}
-    - {id: near_expiry_value_aed, label: {en: Near-expiry stock, ar: مخزون قريب الانتهاء}, format: aed, sql: "SELECT COALESCE(SUM(value_aed),0) AS v FROM v_near_expiry_stock WHERE months_to_expiry < {near_expiry_months}"}
+    - {id: near_expiry_value_aed, label: {en: Near-expiry stock, ar: مخزون قريب الانتهاء}, format: aed, sql: "SELECT COALESCE(SUM(value_aed),0) AS v FROM v_near_expiry_stock WHERE months_to_expiry >= 0 AND months_to_expiry < {near_expiry_months}"}
     - {id: dso_days, label: {en: Days sales outstanding, ar: أيام التحصيل}, format: days, sql: "SELECT ROUND(COALESCE(SUM(outstanding_aed),0) / MAX((SELECT SUM(sales_aed) FROM v_sales_by_customer) / 180.0, 1), 1) AS v FROM v_ar_aging"}
   glossary:
     customer: [pharmacy, pharmacies, clinic, clinics, hospital, customer, customers, client, صيدلية, الصيدليات, صيدليات, عيادة, العيادات, مستشفى, العملاء, عميل]

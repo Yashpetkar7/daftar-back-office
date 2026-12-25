@@ -23,7 +23,7 @@ MAX_ROWS = 200
 TIMEOUT_S = 5.0
 ALLOWED_FUNCS = {"count", "sum", "avg", "min", "max", "round", "abs", "coalesce", "ifnull", "lower", "upper", "substr", "substring",
                  "length", "julianday", "date", "strftime", "total", "group_concat", "printf", "nullif", "iif", "instr", "replace",
-                 "trim", "cast", "like", "glob"}
+                 "trim", "cast", "like", "glob", "greatest", "least"}
 WS_RE = re.compile(r"^ws_[A-Za-z0-9]{4,40}$")
 
 
