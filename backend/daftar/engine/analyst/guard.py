@@ -45,6 +45,8 @@ def check_and_rewrite(sql: str, allowed_views: set[str], workspace_id: str, max_
     tree = stmts[0]
     if not isinstance(tree, exp.Select):
         raise SqlRejected("only a single SELECT is allowed")
+    if not tree.expressions or not (tree.args.get("from") or tree.args.get("from_")):
+        raise SqlRejected("a query must select columns from one of the allowed views")
     for node in tree.walk():
         if isinstance(node, (exp.Insert, exp.Update, exp.Delete, exp.Drop, exp.Create, exp.Alter, exp.Command,
                              exp.Pragma if hasattr(exp, "Pragma") else exp.Command, exp.Attach if hasattr(exp, "Attach") else exp.Command)):
@@ -83,7 +85,16 @@ def check_and_rewrite(sql: str, allowed_views: set[str], workspace_id: str, max_
         except (ValueError, AttributeError):
             n = max_rows
         tree = tree.limit(min(n, max_rows))
-    return tree.sql(dialect="sqlite")
+    out = tree.sql(dialect="sqlite")
+    # check our own output once more: it must parse back as one SELECT over allowed views only
+    try:
+        again = [x for x in sqlglot.parse(out, read="sqlite") if x is not None]
+    except sqlglot.errors.ParseError as e:
+        raise SqlRejected("query is not valid SQL") from e
+    if len(again) != 1 or not isinstance(again[0], exp.Select) or any(
+            t.name not in allowed_views and t.name not in cte_names for t in again[0].find_all(exp.Table)):
+        raise SqlRejected("query is not a plain SELECT over the allowed views")
+    return out
 
 
 def run_readonly(dbapi_conn: sqlite3.Connection, sql: str, allowed_views: set[str], timeout_s: float = TIMEOUT_S,

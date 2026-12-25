@@ -255,6 +255,8 @@ def make_order_set(rng: random.Random, m: Master, idx: int, on: date, prefix: st
                    injection: bool = False, drop_po_on_invoice: bool | None = None) -> OrderSet:
     """One customer order with PO, delivery note(s) and invoice(s), and its labelled faults."""
     faults = list(faults or [])
+    if "near_expiry" in faults and "expired" in faults:
+        faults.remove("expired")  # one delivered line cannot be both
     c = rng.choice(m.customers)
     n_lines = rng.choices([1, 2, 3, 4, 5, 6, 8], weights=[8, 20, 22, 20, 14, 10, 6])[0]
     lines = _order_lines(rng, m, on, n_lines)

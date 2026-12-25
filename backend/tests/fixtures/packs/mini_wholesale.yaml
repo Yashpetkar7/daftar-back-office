@@ -1,0 +1,54 @@
+# A tiny second pack used only by tests: proves a new business type loads and runs with zero engine code change.
+meta: {id: mini_wholesale, version: 0.0.1, name: {en: Mini wholesaler, ar: تاجر جملة صغير}}
+onboarding:
+  - {id: credit_terms_days, ask: {en: "Credit terms?"}, type: choice, options: [30, 60], default: 30}
+roles: [owner, clerk, approver, viewer]
+approval_levels: {clerk: [clerk, approver, owner]}
+documents:
+  purchase_order:
+    name: {en: Order}
+    keywords: ["purchase order"]
+    fields:
+      - {name: po_number, type: code, required: true, synonyms: ["PO No"]}
+      - {name: order_date, type: date, synonyms: ["Date"]}
+    line_fields:
+      - {name: sku, type: code, required: true, synonyms: ["SKU"]}
+      - {name: description, type: string, synonyms: ["Item"]}
+      - {name: qty, type: int, required: true, synonyms: ["Qty"]}
+      - {name: unit_price, type: money, required: true, synonyms: ["Price"]}
+  tax_invoice:
+    name: {en: Invoice}
+    keywords: ["tax invoice"]
+    fields:
+      - {name: invoice_number, type: code, required: true, synonyms: ["Invoice No"]}
+      - {name: po_number, type: code, required: true, synonyms: ["PO No"]}
+      - {name: seller_trn, type: trn, synonyms: ["Seller TRN"]}
+    line_fields:
+      - {name: sku, type: code, required: true, synonyms: ["SKU"]}
+      - {name: description, type: string, synonyms: ["Item"]}
+      - {name: qty, type: int, required: true, synonyms: ["Qty"]}
+      - {name: unit_price, type: money, required: true, synonyms: ["Price"]}
+entities:
+  customers: {key: id, columns: [id, name_en]}
+matching:
+  aliases: {po: purchase_order, invoice: tax_invoice}
+  anchor: po
+  set: [po, invoice]
+  link_by: po_number
+  line_key: sku
+  checks:
+    - {id: qty_matches, type: within_tolerance, left: invoice.qty, right: po.qty, op: le, tol: 0, severity: block, fixes: [credit_note]}
+    - {id: price_matches, type: within_tolerance, left: invoice.unit_price, right: po.unit_price, op: le, tol_pct: 1, severity: block, fixes: [credit_note]}
+    - {id: no_dup, type: not_duplicate, doc: invoice, keys: [invoice_number, seller_trn], severity: block, fixes: [credit_note]}
+actions:
+  - {id: credit_note, tool: erp.create_credit_note, approval: clerk}
+tickets:
+  - {id: wrong_price, label: {en: Wrong price}, keywords: [price], evidence: [po, invoice], resolutions: [credit_note]}
+analytics:
+  views:
+    - {name: v_ar_aging, description: {en: aging}, columns: {invoice_number: invoice}}
+  kpis:
+    - {id: overdue_aed, label: {en: Overdue}, sql: "SELECT 0 AS v FROM v_ar_aging LIMIT 1"}
+ui:
+  labels: {customer: {en: Shop}}
+  menu: [{id: inbox, label: {en: Inbox}}]

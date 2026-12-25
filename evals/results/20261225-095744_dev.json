@@ -1,0 +1,382 @@
+{
+ "split": "dev",
+ "commit": "df62427",
+ "pack": "pharma_distributor@0.1.0",
+ "model_backend": "mock",
+ "ran_at": "2026-12-25T09:57:27+00:00",
+ "reader": {
+  "sets": 300,
+  "docs": 930,
+  "doc_type_accuracy": 0.9989,
+  "overall": {
+   "precision": 0.9988,
+   "recall": 0.9953,
+   "f1": 0.997,
+   "key_exact": 0.9962,
+   "made_up_absent": 0,
+   "fields": 23108
+  },
+  "groups": {
+   "ar_bilingual/clean": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 6562
+   },
+   "ar_bilingual/phone": {
+    "precision": 0.9931,
+    "recall": 0.9717,
+    "f1": 0.9823,
+    "key_exact": 0.9745,
+    "made_up_absent": 0,
+    "fields": 1768
+   },
+   "ar_bilingual/scan": {
+    "precision": 0.9982,
+    "recall": 0.9982,
+    "f1": 0.9982,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 2829
+   },
+   "clean_en": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 7193
+   },
+   "en/clean": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 7193
+   },
+   "en/phone": {
+    "precision": 0.995,
+    "recall": 0.9695,
+    "f1": 0.9821,
+    "key_exact": 0.974,
+    "made_up_absent": 0,
+    "fields": 1641
+   },
+   "en/scan": {
+    "precision": 0.999,
+    "recall": 0.9987,
+    "f1": 0.9989,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 3115
+   },
+   "lang:ar_bilingual": {
+    "precision": 0.9985,
+    "recall": 0.9951,
+    "f1": 0.9968,
+    "key_exact": 0.9959,
+    "made_up_absent": 0,
+    "fields": 11159
+   },
+   "lang:en": {
+    "precision": 0.9991,
+    "recall": 0.9955,
+    "f1": 0.9973,
+    "key_exact": 0.9965,
+    "made_up_absent": 0,
+    "fields": 11949
+   },
+   "layout:ar_only": {
+    "precision": 0.9988,
+    "recall": 0.9967,
+    "f1": 0.9977,
+    "key_exact": 0.9974,
+    "made_up_absent": 0,
+    "fields": 5693
+   },
+   "layout:bilingual": {
+    "precision": 0.9982,
+    "recall": 0.9934,
+    "f1": 0.9958,
+    "key_exact": 0.9943,
+    "made_up_absent": 0,
+    "fields": 5466
+   },
+   "layout:en_classic": {
+    "precision": 0.999,
+    "recall": 0.994,
+    "f1": 0.9964,
+    "key_exact": 0.9952,
+    "made_up_absent": 0,
+    "fields": 5789
+   },
+   "layout:en_compact": {
+    "precision": 0.9992,
+    "recall": 0.9969,
+    "f1": 0.998,
+    "key_exact": 0.9976,
+    "made_up_absent": 0,
+    "fields": 6160
+   },
+   "noise:clean": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 13755
+   },
+   "noise:phone": {
+    "precision": 0.994,
+    "recall": 0.9707,
+    "f1": 0.9822,
+    "key_exact": 0.9742,
+    "made_up_absent": 0,
+    "fields": 3409
+   },
+   "noise:scan": {
+    "precision": 0.9987,
+    "recall": 0.9985,
+    "f1": 0.9986,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 5944
+   }
+  },
+  "router": {
+   "extract_calls_by_tier": {
+    "fast": 930,
+    "strong": 167
+   },
+   "est_cost_usd_routed": 2.5715
+  },
+  "errors": [
+   {
+    "doc_id": "S20284D-2",
+    "error": "doc_type",
+    "got": "purchase_order"
+   }
+  ]
+ },
+ "matcher": {
+  "sets": 300,
+  "faulted": 71,
+  "clean": 229,
+  "incomplete_sets": 1,
+  "recall": 1.0,
+  "precision": 0.8987,
+  "fix_correct": 0.9718,
+  "check_level": {
+   "precision": 0.8559,
+   "recall": 1.0
+  },
+  "per_fault_recall": {
+   "billed_not_ordered": "8/8",
+   "duplicate_invoice": "8/8",
+   "expired": "12/12",
+   "near_expiry": "7/7",
+   "price_drift": "11/11",
+   "short_delivery": "10/10",
+   "uom_mixup": "6/6",
+   "vat_error": "8/8",
+   "wrong_batch": "5/5",
+   "wrong_trn": "7/7"
+  },
+  "false_alarms_marked_for_reading_review": "7/8",
+  "writes_without_approval": 0,
+  "misses": [],
+  "false_alarms": [
+   {
+    "set": "S20033D",
+    "failed": [
+     "batch_matches_dn",
+     "not_expired",
+     "not_near_expiry",
+     "qty_billed_le_delivered"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S20045D",
+    "failed": [
+     "vat_math"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S20072D",
+    "failed": [
+     "qty_billed_le_delivered"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S20110D",
+    "failed": [
+     "vat_math"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": false
+   },
+   {
+    "set": "S20126D",
+    "failed": [
+     "qty_billed_le_delivered"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S20182D",
+    "failed": [
+     "not_expired",
+     "not_near_expiry"
+    ],
+    "states": [
+     "exception"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S20203D",
+    "failed": [
+     "billed_item_ordered",
+     "qty_billed_le_delivered"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "S20288D",
+    "failed": [
+     "buyer_trn_format",
+     "buyer_trn_known"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   }
+  ],
+  "bad_fixes": [
+   {
+    "set": "S20174D",
+    "faults": [
+     "wrong_batch"
+    ],
+    "want": [
+     {
+      "action": "reinvoice"
+     }
+    ],
+    "got": [
+     {
+      "action": "credit_note",
+      "amount": "3205.13"
+     },
+     {
+      "action": "reinvoice"
+     }
+    ]
+   },
+   {
+    "set": "S20258D",
+    "faults": [
+     "expired"
+    ],
+    "want": [
+     {
+      "action": "expiry_return"
+     }
+    ],
+    "got": []
+   }
+  ],
+  "model_calls": 2106,
+  "est_cost_usd": 2.7104
+ },
+ "analyst": {
+  "execution_accuracy": 1.0,
+  "by_language": {
+   "en": "60/60",
+   "ar": "40/40",
+   "mixed": "20/20",
+   "unsafe": "20/20"
+  },
+  "refusals": "20/20",
+  "failures": []
+ },
+ "support": {
+  "accuracy": 0.9865,
+  "ticket_type_accuracy": 1.0,
+  "tickets": 74,
+  "failures": [
+   {
+    "text": "وصلتنا أدوية منتهية الصلاحية مع الفاتورة INV-26020258D",
+    "want": [
+     "expired_received",
+     true
+    ],
+    "got": [
+     "expired_received",
+     false,
+     "our documents do not show this problem; a person should check with the customer"
+    ]
+   }
+  ]
+ },
+ "calls": {
+  "line_accuracy": 1.0,
+  "lines": 97,
+  "extra_lines": 0,
+  "customer_identified": "30/30",
+  "failures": []
+ },
+ "headline": {
+  "reader_f1_clean_en": 1.0,
+  "reader_f1_ar_bilingual": 0.9968,
+  "reader_f1_phone": 0.9822,
+  "reader_exact_key_fields": 0.9962,
+  "reader_made_up_absent": 0,
+  "matcher_recall": 1.0,
+  "matcher_precision": 0.8987,
+  "matcher_fix_correct": 0.9718,
+  "matcher_writes_without_approval": 0,
+  "analyst_exec_accuracy": 1.0,
+  "analyst_refusals": "20/20",
+  "support_accuracy": 0.9865,
+  "calls_line_accuracy": 1.0
+ },
+ "targets": {
+  "reader_f1_clean_en": 0.97,
+  "reader_f1_ar_bilingual": 0.92,
+  "reader_f1_phone": 0.85,
+  "reader_exact_key_fields": 0.98,
+  "reader_made_up_absent": 0.0,
+  "matcher_recall": 0.98,
+  "matcher_precision": 0.9,
+  "matcher_fix_correct": 0.85,
+  "analyst_exec_accuracy": 0.85,
+  "analyst_refusals": 1.0,
+  "support_accuracy": 0.8,
+  "calls_line_accuracy": 0.9
+ }
+}
