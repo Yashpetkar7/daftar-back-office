@@ -31,12 +31,19 @@ from daftar.packs.loader import PackError, get_pack, validate_answers
 from daftar.packs.schema import Pack
 
 GENERATED = DATA_DIR / "generated"
+
+
+def generated_dir(pack_id: str) -> Path:
+    """Synthetic data for a pack: the first pack's data sits in data/generated, every other pack's in a folder of its own."""
+    own = GENERATED / pack_id
+    return own if (own / "master.json").exists() else GENERATED
 DEMO_USERS = [  # (id suffix, name, role)
     ("owner", "Layla (owner)", "owner"),
     ("clerk", "Sara (AR clerk)", "clerk"),
     ("approver", "Omar (finance manager)", "approver"),
     ("pharmacist", "Dr Huda (pharmacist in charge)", "pharmacist_in_charge"),
     ("rep", "Khalid (sales rep)", "sales_rep"),
+    ("ops", "Rashid (operations manager)", "operations_manager"),
 ]
 
 
@@ -69,7 +76,7 @@ def get_workspace(conn: Connection, ws_id: str) -> dict:
     return w
 
 
-def switch_pack(conn: Connection, ws_id: str, pack_id: str, actor: str, answers: dict | None = None) -> dict:
+def switch_pack(conn: Connection, ws_id: str, pack_id: str, actor: str, answers: dict | None = None, seed: bool = False) -> dict:
     """Load another pack into a workspace. The new pack is fully validated before anything changes (rule 8)."""
     w = get_workspace(conn, ws_id)
     pack = get_pack(pack_id)  # raises PackError if invalid: nothing changes
@@ -80,7 +87,10 @@ def switch_pack(conn: Connection, ws_id: str, pack_id: str, actor: str, answers:
     for suffix, uname, role in DEMO_USERS:
         if role in pack.roles and role not in have:
             conn.execute(insert(users).values(id=f"{ws_id}:{suffix}", workspace_id=ws_id, name=uname, role=role))
-    log(conn, ws_id, actor, "pack_switched", "workspace", ws_id, {"from": w["pack_id"], "to": pack_id}, pack_version=pack.meta.version)
+    log(conn, ws_id, actor, "pack_switched", "workspace", ws_id, {"from": w["pack_id"], "to": pack_id, "demo_data": seed},
+        pack_version=pack.meta.version)
+    if seed:  # a demo switch also loads the new pack's own synthetic clients, history and charge codes
+        seed_demo(conn, ws_id, generated_dir(pack_id))
     return get_workspace(conn, ws_id)
 
 
@@ -96,18 +106,23 @@ def user_role(conn: Connection, ws_id: str, user_id: str) -> str:
     return row[0]
 
 
-def seed_demo(conn: Connection, ws_id: str, generated: Path = GENERATED, with_history: bool = True) -> dict:
+def seed_demo(conn: Connection, ws_id: str, generated: Path | None = None, with_history: bool = True) -> dict:
     """Load synthetic master data (and invoice history for the analyst) into a workspace."""
+    if generated is None:
+        generated = generated_dir(get_workspace(conn, ws_id)["pack_id"])
     m = json.loads((generated / "master.json").read_text(encoding="utf-8"))
     conn.execute(delete(customers).where(customers.c.workspace_id == ws_id))
     conn.execute(delete(products).where(products.c.workspace_id == ws_id))
     conn.execute(delete(batches).where(batches.c.workspace_id == ws_id))
     conn.execute(insert(customers), [{**{k: c[k] for k in ("id", "name_en", "name_ar", "trn", "emirate", "type", "credit_terms_days")},
                                       "workspace_id": ws_id} for c in m["customers"]])
-    conn.execute(insert(products), [{"workspace_id": ws_id, "gtin": p["gtin"], "name_en": p["name_en"], "name_ar": p["name_ar"],
-                                     "pack_size": p["pack_size"], "unit": p["unit"], "price_aed": p["price_aed"], "vat_rate": p["vat_rate"],
-                                     "strips_per_box": p["strips_per_box"], "category": p["category"]} for p in m["products"]])
-    conn.execute(insert(batches), [{"workspace_id": ws_id, **b} for b in m["batches"]])
+    if m["products"]:
+        conn.execute(insert(products), [{"workspace_id": ws_id, "gtin": p["gtin"], "name_en": p["name_en"], "name_ar": p["name_ar"],
+                                         "pack_size": p.get("pack_size"), "unit": p.get("unit"), "price_aed": p.get("price_aed"),
+                                         "vat_rate": p.get("vat_rate"), "strips_per_box": p.get("strips_per_box"),
+                                         "category": p.get("category")} for p in m["products"]])
+    if m.get("batches"):
+        conn.execute(insert(batches), [{"workspace_id": ws_id, **b} for b in m["batches"]])
     conn.execute(update(workspaces).where(workspaces.c.id == ws_id).values(as_of=m["as_of"]))
     n_hist = 0
     if with_history:
@@ -146,6 +161,13 @@ def master_hint(conn: Connection, ws_id: str) -> dict:
     hint: dict[str, Any] = {"batches_by_gtin": {}}
     for g, b in conn.execute(select(batches.c.gtin, batches.c.batch).where(batches.c.workspace_id == ws_id)):
         hint["batches_by_gtin"].setdefault(g, []).append(b)
+    _, pack = ws_pack(conn, ws_id)
+    key_f = pack.matching.line_key
+    anchor_f = pack.doc_for_alias(pack.matching.anchor).field(key_f)
+    if anchor_f is not None and anchor_f.type == "code":  # a closed list of codes kept in the products table
+        codes = sorted({r[0] for r in conn.execute(select(products.c.gtin).where(products.c.workspace_id == ws_id)) if r[0]})
+        if codes:
+            hint["known_line_codes"] = {key_f: codes}
     return hint
 
 
@@ -173,21 +195,25 @@ def _norm_key(v: str | None) -> str | None:
 
 
 def order_number_of_set(conn: Connection, set_id: str | None) -> str | None:
-    """The order number as printed on the papers of a set (the purchase order first), never the folded link key,
+    """The set's number as printed on its papers (the pack's anchor document first), never the folded link key,
     which turns O into 0 and L into 1 and so names an order that does not exist."""
     if not set_id:
         return None
+    ws = conn.execute(select(match_sets.c.workspace_id).where(match_sets.c.id == set_id)).scalar()
+    if ws is None:
+        return None
+    _, pack = ws_pack(conn, ws)
+    link, anchor_type = pack.matching.link_by, pack.matching.aliases[pack.matching.anchor]
     rows = conn.execute(select(documents.c.doc_type, documents.c.read_json).where(documents.c.set_id == set_id)
                         .order_by(documents.c.created_at)).all()
     best = None
     for doc_type, rj in rows:
         rd = loads(rj, {}) or {}
-        for name in ("po_number", "order_number"):
-            v = ((rd.get("fields") or {}).get(name) or {}).get("value")
-            if v:
-                if doc_type == "purchase_order":
-                    return str(v)
-                best = best or str(v)
+        v = ((rd.get("fields") or {}).get(link) or {}).get("value")
+        if v:
+            if doc_type == anchor_type:
+                return str(v)
+            best = best or str(v)
     return best
 
 

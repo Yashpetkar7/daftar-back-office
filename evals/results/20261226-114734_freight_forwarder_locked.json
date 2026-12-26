@@ -1,0 +1,623 @@
+{
+ "split": "locked",
+ "commit": "06bd063",
+ "pack": "freight_forwarder@0.1.0",
+ "model_backend": "mock",
+ "ran_at": "2026-12-26T11:47:24+00:00",
+ "reader": {
+  "sets": 200,
+  "docs": 611,
+  "doc_type_accuracy": 0.9984,
+  "overall": {
+   "precision": 0.9942,
+   "recall": 0.9836,
+   "f1": 0.9888,
+   "key_exact": 0.9932,
+   "made_up_absent": 1,
+   "fields": 17087
+  },
+  "groups": {
+   "ar_bilingual/clean": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 5410
+   },
+   "ar_bilingual/phone": {
+    "precision": 0.9895,
+    "recall": 0.9848,
+    "f1": 0.9872,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 1250
+   },
+   "ar_bilingual/scan": {
+    "precision": 0.9983,
+    "recall": 0.9983,
+    "f1": 0.9983,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 2305
+   },
+   "clean_en": {
+    "precision": 0.9969,
+    "recall": 0.9825,
+    "f1": 0.9896,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 5188
+   },
+   "en/clean": {
+    "precision": 0.9969,
+    "recall": 0.9825,
+    "f1": 0.9896,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 5188
+   },
+   "en/phone": {
+    "precision": 0.9625,
+    "recall": 0.9112,
+    "f1": 0.9361,
+    "key_exact": 0.9284,
+    "made_up_absent": 1,
+    "fields": 1295
+   },
+   "en/scan": {
+    "precision": 0.9882,
+    "recall": 0.9683,
+    "f1": 0.9781,
+    "key_exact": 0.9894,
+    "made_up_absent": 0,
+    "fields": 1639
+   },
+   "lang:ar_bilingual": {
+    "precision": 0.9981,
+    "recall": 0.9974,
+    "f1": 0.9978,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 8965
+   },
+   "lang:en": {
+    "precision": 0.9898,
+    "recall": 0.9682,
+    "f1": 0.9789,
+    "key_exact": 0.9859,
+    "made_up_absent": 1,
+    "fields": 8122
+   },
+   "layout:ar_rtl": {
+    "precision": 0.9981,
+    "recall": 0.9974,
+    "f1": 0.9978,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 8965
+   },
+   "layout:en_form": {
+    "precision": 0.9898,
+    "recall": 0.9682,
+    "f1": 0.9789,
+    "key_exact": 0.9859,
+    "made_up_absent": 1,
+    "fields": 8122
+   },
+   "noise:clean": {
+    "precision": 0.9985,
+    "recall": 0.9914,
+    "f1": 0.9949,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 10598
+   },
+   "noise:phone": {
+    "precision": 0.9761,
+    "recall": 0.9473,
+    "f1": 0.9615,
+    "key_exact": 0.9619,
+    "made_up_absent": 1,
+    "fields": 2545
+   },
+   "noise:scan": {
+    "precision": 0.9941,
+    "recall": 0.9858,
+    "f1": 0.9899,
+    "key_exact": 0.9957,
+    "made_up_absent": 0,
+    "fields": 3944
+   }
+  },
+  "router": {
+   "extract_calls_by_tier": {
+    "fast": 611,
+    "strong": 155
+   },
+   "est_cost_usd_routed": 2.1136
+  },
+  "errors": [
+   {
+    "doc_id": "F50157L-1",
+    "error": "doc_type",
+    "got": "bill_of_lading"
+   }
+  ]
+ },
+ "matcher": {
+  "sets": 200,
+  "faulted": 67,
+  "clean": 133,
+  "incomplete_sets": 26,
+  "recall": 0.8358,
+  "precision": 0.7887,
+  "fix_correct": 0.8929,
+  "check_level": {
+   "precision": 0.6087,
+   "recall": 0.8235
+  },
+  "per_fault_recall": {
+   "demurrage_overbilled": "13/16",
+   "duplicate_invoice": "6/11",
+   "rate_above_booking": "4/6",
+   "surcharge_not_booked": "15/16",
+   "vat_error": "17/19",
+   "wrong_carrier_trn": "6/7",
+   "wrong_container_count": "9/10"
+  },
+  "false_alarms_marked_for_reading_review": "14/15",
+  "writes_without_approval": 0,
+  "misses": [
+   {
+    "set": "F50020L",
+    "faults": [
+     "rate_above_booking"
+    ],
+    "states": [
+     "linked"
+    ],
+    "failed": []
+   },
+   {
+    "set": "F50026L",
+    "faults": [
+     "duplicate_invoice"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "failed": [
+     "containers_match_bl",
+     "demurrage_days"
+    ]
+   },
+   {
+    "set": "F50080L",
+    "faults": [
+     "duplicate_invoice"
+    ],
+    "states": [
+     "linked"
+    ],
+    "failed": []
+   },
+   {
+    "set": "F50100L",
+    "faults": [
+     "demurrage_overbilled"
+    ],
+    "states": [
+     "linked"
+    ],
+    "failed": []
+   },
+   {
+    "set": "F50127L",
+    "faults": [
+     "surcharge_not_booked"
+    ],
+    "states": [
+     "linked"
+    ],
+    "failed": []
+   },
+   {
+    "set": "F50133L",
+    "faults": [
+     "demurrage_overbilled",
+     "vat_error"
+    ],
+    "states": [
+     "linked"
+    ],
+    "failed": []
+   },
+   {
+    "set": "F50143L",
+    "faults": [
+     "demurrage_overbilled"
+    ],
+    "states": [
+     "linked"
+    ],
+    "failed": []
+   },
+   {
+    "set": "F50177L",
+    "faults": [
+     "wrong_carrier_trn"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "failed": [
+     "charge_was_booked",
+     "rate_matches_booking"
+    ]
+   },
+   {
+    "set": "F50178L",
+    "faults": [
+     "wrong_container_count",
+     "rate_above_booking"
+    ],
+    "states": [
+     "linked"
+    ],
+    "failed": []
+   },
+   {
+    "set": "F50197L",
+    "faults": [
+     "duplicate_invoice"
+    ],
+    "states": [
+     "matched"
+    ],
+    "failed": []
+   },
+   {
+    "set": "F50198L",
+    "faults": [
+     "vat_error"
+    ],
+    "states": [
+     "linked"
+    ],
+    "failed": []
+   }
+  ],
+  "false_alarms": [
+   {
+    "set": "F50021L",
+    "failed": [
+     "rate_matches_booking",
+     "vat_math"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F50025L",
+    "failed": [
+     "charge_was_booked"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": false
+   },
+   {
+    "set": "F50093L",
+    "failed": [
+     "containers_match_bl",
+     "demurrage_days",
+     "rate_matches_booking"
+    ],
+    "states": [
+     "fix_proposed",
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F50098L",
+    "failed": [
+     "containers_match_bl",
+     "rate_matches_booking"
+    ],
+    "states": [
+     "fix_proposed",
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F50101L",
+    "failed": [
+     "containers_match_bl",
+     "demurrage_days",
+     "rate_matches_booking",
+     "vat_math"
+    ],
+    "states": [
+     "fix_proposed",
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F50102L",
+    "failed": [
+     "charge_was_booked"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F50105L",
+    "failed": [
+     "rate_matches_booking",
+     "vat_math"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F50116L",
+    "failed": [
+     "containers_match_bl",
+     "demurrage_days",
+     "rate_matches_booking"
+    ],
+    "states": [
+     "fix_proposed",
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F50124L",
+    "failed": [
+     "rate_matches_booking",
+     "vat_math"
+    ],
+    "states": [
+     "fix_proposed",
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F50141L",
+    "failed": [
+     "charge_was_booked",
+     "rate_matches_booking"
+    ],
+    "states": [
+     "fix_proposed",
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F50142L",
+    "failed": [
+     "charge_was_booked"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F50153L",
+    "failed": [
+     "carrier_known",
+     "carrier_trn_format",
+     "vat_math"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F50157L",
+    "failed": [
+     "rate_matches_booking"
+    ],
+    "states": [
+     "fix_proposed",
+     "linked"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F50163L",
+    "failed": [
+     "charge_was_booked",
+     "containers_match_bl",
+     "demurrage_days",
+     "rate_matches_booking"
+    ],
+    "states": [
+     "fix_proposed",
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F50193L",
+    "failed": [
+     "charge_was_booked",
+     "rate_matches_booking"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   }
+  ],
+  "bad_fixes": [
+   {
+    "set": "F50065L",
+    "faults": [
+     "duplicate_invoice",
+     "vat_error"
+    ],
+    "want": [
+     {
+      "action": "dispute_charge",
+      "amount": "1181.25"
+     },
+     {
+      "action": "void_duplicate"
+     }
+    ],
+    "got": [
+     {
+      "action": "dispute_charge",
+      "amount": "27798.75"
+     }
+    ]
+   },
+   {
+    "set": "F50076L",
+    "faults": [
+     "wrong_container_count"
+    ],
+    "want": [
+     {
+      "action": "dispute_charge",
+      "amount": "5633.00"
+     }
+    ],
+    "got": [
+     {
+      "action": "dispute_charge",
+      "amount": "6536.00"
+     }
+    ]
+   },
+   {
+    "set": "F50078L",
+    "faults": [
+     "demurrage_overbilled",
+     "duplicate_invoice"
+    ],
+    "want": [
+     {
+      "action": "dispute_charge",
+      "amount": "3543.75"
+     },
+     {
+      "action": "void_duplicate"
+     }
+    ],
+    "got": [
+     {
+      "action": "dispute_charge",
+      "amount": "3543.75"
+     },
+     {
+      "action": "dispute_charge",
+      "amount": "23547.00"
+     }
+    ]
+   },
+   {
+    "set": "F50086L",
+    "faults": [
+     "wrong_container_count"
+    ],
+    "want": [
+     {
+      "action": "dispute_charge",
+      "amount": "4063.75"
+     }
+    ],
+    "got": [
+     {
+      "action": "dispute_charge",
+      "amount": "12191.25"
+     }
+    ]
+   },
+   {
+    "set": "F50117L",
+    "faults": [
+     "vat_error"
+    ],
+    "want": [
+     {
+      "action": "dispute_charge",
+      "amount": "279.25"
+     }
+    ],
+    "got": [
+     {
+      "action": "dispute_charge",
+      "amount": "299.00"
+     }
+    ]
+   },
+   {
+    "set": "F50161L",
+    "faults": [
+     "demurrage_overbilled"
+    ],
+    "want": [
+     {
+      "action": "dispute_charge",
+      "amount": "1181.25"
+     }
+    ],
+    "got": [
+     {
+      "action": "dispute_charge",
+      "amount": "5072.50"
+     },
+     {
+      "action": "dispute_charge",
+      "amount": "26545.50"
+     }
+    ]
+   }
+  ],
+  "model_calls": 1448,
+  "est_cost_usd": 2.2813
+ },
+ "headline": {
+  "reader_f1_clean_en": 0.9896,
+  "reader_f1_ar_bilingual": 0.9978,
+  "reader_f1_phone": 0.9615,
+  "reader_exact_key_fields": 0.9932,
+  "reader_made_up_absent": 1,
+  "matcher_recall": 0.8358,
+  "matcher_precision": 0.7887,
+  "matcher_fix_correct": 0.8929,
+  "matcher_writes_without_approval": 0,
+  "analyst_exec_accuracy": null,
+  "analyst_refusals": null,
+  "support_accuracy": null,
+  "calls_line_accuracy": null
+ },
+ "targets": {
+  "reader_f1_clean_en": 0.97,
+  "reader_f1_ar_bilingual": 0.92,
+  "reader_f1_phone": 0.85,
+  "reader_exact_key_fields": 0.98,
+  "reader_made_up_absent": 0.0,
+  "matcher_recall": 0.98,
+  "matcher_precision": 0.9,
+  "matcher_fix_correct": 0.85
+ }
+}

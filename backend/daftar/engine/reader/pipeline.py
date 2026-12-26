@@ -108,6 +108,15 @@ def _repair_with_master(ex: dict, master: dict | None) -> int:
             if fixed:
                 ln["batch"] = {"value": fixed, "confidence": 0.75, "source": ln["batch"]["source"]}
                 n += 1
+    # any pack: line codes that must be one of a known list (the pack's line key, from master data)
+    for fname, known in (master.get("known_line_codes") or {}).items():
+        for ln in ex["lines"]:
+            v = (ln.get(fname) or {}).get("value")
+            if v is not None:
+                fixed = rules.repair_against_known(str(v), known)
+                if fixed:
+                    ln[fname] = {"value": fixed, "confidence": 0.75, "source": ln[fname]["source"]}
+                    n += 1
     return n
 
 

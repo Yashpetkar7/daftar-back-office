@@ -47,19 +47,29 @@ def headline(r: dict) -> dict:
     }
 
 
-def run(split: str, modules: list[str]) -> dict:
-    pack = get_pack("pharma_distributor")
-    sets = G / split / "sets.jsonl"
-    m = json.loads((G / "master.json").read_text(encoding="utf-8"))
-    hint = {"batches_by_gtin": {}}
+PACK_MODULES = {"pharma_distributor": "reader,matcher,analyst,support,calls", "freight_forwarder": "reader,matcher"}
+
+
+def run(split: str, modules: list[str], pack_id: str = "pharma_distributor") -> dict:
+    pack = get_pack(pack_id)
+    g = G if pack_id == "pharma_distributor" else G / pack_id
+    sets = g / split / "sets.jsonl"
+    m = json.loads((g / "master.json").read_text(encoding="utf-8"))
+    hint: dict = {"batches_by_gtin": {}}
     for b in m["batches"]:
         hint["batches_by_gtin"].setdefault(b["gtin"], []).append(b["batch"])
+    if pack_id != "pharma_distributor":
+        from daftar.gen import freight
+        hint["known_line_codes"] = {pack.matching.line_key: sorted(p["gtin"] for p in m["products"])}
+        fault_checks = freight.FAULT_CHECKS
+    else:
+        fault_checks = None
     out: dict = {"split": split, "commit": _commit(), "pack": f"{pack.meta.id}@{pack.meta.version}", "model_backend": "mock",
                  "ran_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     if "reader" in modules:
         out["reader"] = reader_eval.run(sets, pack, hint)
     if "matcher" in modules:
-        out["matcher"] = matcher_eval.run(sets, G)
+        out["matcher"] = matcher_eval.run(sets, g, pack_id=pack_id, fault_checks=fault_checks)
     if "analyst" in modules:
         out["analyst"] = agents_eval.analyst(split, G)
     if "support" in modules:
@@ -76,6 +86,8 @@ def markdown(r: dict) -> str:
     rows = []
     for k, v in r["headline"].items():
         target = t.get(k)
+        if v is None and target is None:
+            continue  # a module this pack has no eval for
         rows.append(f"| {k} | {v} | {target if target is not None else ''} |")
     return (f"# Scorecard: {r['split']} set\n\ncommit `{r['commit']}`, pack `{r['pack']}`, model backend `{r['model_backend']}` "
             f"(free rule-based stand-in), run {r['ran_at']}\n\n| metric | score | target (for the hosted model) |\n|---|---|---|\n"
@@ -85,16 +97,18 @@ def markdown(r: dict) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", default="dev", choices=["dev", "locked"])
-    ap.add_argument("--modules", default="reader,matcher,analyst,support,calls")
+    ap.add_argument("--pack", default="pharma_distributor", choices=sorted(PACK_MODULES))
+    ap.add_argument("--modules", default=None, help="default: every module the pack has an eval for")
     ap.add_argument("--gate", action="store_true")
     a = ap.parse_args(argv)
-    r = run(a.split, a.modules.split(","))
+    r = run(a.split, (a.modules or PACK_MODULES[a.pack]).split(","), a.pack)
     res_dir = EVALS_DIR / "results"
     res_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    prev = sorted(res_dir.glob(f"*_{a.split}.json"))
-    (res_dir / f"{stamp}_{a.split}.json").write_text(json.dumps(r, indent=1, ensure_ascii=False))
-    (res_dir / f"{stamp}_{a.split}.md").write_text(markdown(r))
+    tag = a.split if a.pack == "pharma_distributor" else f"{a.pack}_{a.split}"  # pharma keeps its original file names
+    prev = sorted(p for p in res_dir.glob(f"*_{tag}.json") if a.pack != "pharma_distributor" or "_freight" not in p.name)
+    (res_dir / f"{stamp}_{tag}.json").write_text(json.dumps(r, indent=1, ensure_ascii=False))
+    (res_dir / f"{stamp}_{tag}.md").write_text(markdown(r))
     print(markdown(r))
     if a.gate and prev:
         old = json.loads(prev[-1].read_text())["headline"]

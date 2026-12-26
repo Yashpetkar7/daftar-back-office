@@ -2,7 +2,7 @@
 import { FileText, Inbox as InboxIcon, PlayCircle, ShieldAlert, Upload, Wand2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { t, u } from "@/lib/i18n";
+import { joinNames, t, u } from "@/lib/i18n";
 import { useWs } from "@/components/workspace";
 import { Badge, Button, Card, CardHeader, Confidence, Drawer, Empty, Skeleton, Table, cx, useToast } from "@/components/ui";
 import { ErrorNote, PageTitle, useLoad } from "./common";
@@ -52,7 +52,8 @@ export default function Inbox() {
   const list = docs.data || [];
   return (
     <div>
-      <PageTitle title={ar ? "الوارد" : "Inbox"} sub={ar ? "ارفع أوامر الشراء وإشعارات التسليم والفواتير" : "Drop POs, delivery notes and invoices. Daftar classifies each one, reads every field and says how sure it is."}
+      <PageTitle title={ar ? "الوارد" : "Inbox"} sub={ar ? `ارفع المستندات: ${joinNames(pack.set_documents.map((d) => t(d.name, "ar")), "ar")}. يصنّف دفتر كل مستند ويقرأ كل حقل ويذكر مدى ثقته.`
+          : `Drop the papers: ${joinNames(pack.set_documents.map((d) => t(d.name, "en").toLowerCase()), "en")}. Daftar classifies each one, reads every field and says how sure it is.`}
         right={<>
           <Button onClick={loadDemo} loading={busy === "demo"} icon={<Wand2 className="size-4" />}>{u("loadDemo", lang)}</Button>
           <Button variant="primary" onClick={matchNow} loading={busy === "match"} icon={<PlayCircle className="size-4" />} disabled={!list.length}>{u("process", lang)}</Button>

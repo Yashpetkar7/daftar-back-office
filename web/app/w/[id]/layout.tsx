@@ -21,7 +21,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   async function openSwitch() { setSwitching(true); setPacks(await api<Pack[]>("/api/packs")); }
   async function doSwitch(id: string) {
     try {
-      await api(`/api/workspaces/${ws.id}/pack`, { body: { pack_id: id }, user: user.id });
+      await api(`/api/workspaces/${ws.id}/pack`, { body: { pack_id: id, seed_demo: true }, user: user.id });
       await refresh(); touch(); setSwitching(false);
       toast(lang === "ar" ? "تم تحميل الحزمة" : "Pack loaded with no code change", "success");
     } catch (e: any) { toast(e.message, "danger"); }
@@ -73,7 +73,7 @@ function Shell({ children }: { children: React.ReactNode }) {
               {packs === null ? <Skeleton className="h-8 w-40" /> : packs.map((p) => (
                 <Button key={p.id} size="sm" variant={p.id === pack.id ? "primary" : "secondary"} onClick={() => doSwitch(p.id)}>{t(p.name, lang)}</Button>
               ))}
-              {packs && packs.length < 2 && <span className="text-muted">The second pack (freight or FMCG) is added once it is chosen; switching then needs no code change.</span>}
+              <span className="text-muted">{lang === "ar" ? "يحمّل التبديل أيضًا البيانات التجريبية للحزمة الجديدة." : "Switching also loads the new pack's demo data."}</span>
               <Button size="sm" variant="ghost" onClick={() => setSwitching(false)}>×</Button>
             </div>
           </div>

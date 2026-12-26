@@ -47,7 +47,14 @@ class LabelIndex:
         t = norm_label(text)
         if not t:
             return None
+        if t in self.exact:  # a label that itself holds a slash, e.g. "B/L No"
+            return self.exact[t]
         parts = [norm_label(p) for p in re.split(r"\s/\s|/", t)] if "/" in t else [t]
+        if "/" in t and re.search(r"\s/\s", t):  # bilingual "English / عربي": try each side whole before splitting further
+            sides = [norm_label(p) for p in re.split(r"\s/\s", t)]
+            for p in sides:
+                if p in self.exact:
+                    return self.exact[p]
         votes: list[str] = []
         for p in parts:
             if p in self.exact:
@@ -91,10 +98,12 @@ def repair_code(tok: str) -> tuple[str, bool]:
     changed = True
     any_change = False
     conf = {"O": "0", "l": "1", "S": "5", "B": "8", "I": "1"}
+    # the run of letters a code starts with is a prefix (e.g. "ABC26...") and is left alone
+    first_digit = next((i for i, ch in enumerate(chars) if not ch.isalpha()), len(chars))
     while changed:
         changed = False
         for i, ch in enumerate(chars):
-            if i == 0 or ch not in conf:
+            if i == 0 or i < first_digit or ch not in conf:
                 continue
             left = chars[i - 1].isdigit()
             right = i + 1 < len(chars) and chars[i + 1].isdigit()
@@ -287,6 +296,8 @@ def _find_table(lines: list[str], lidx: LabelIndex, tier: str) -> int | None:
         cells = _cells(line)
         if len(cells) < 3:
             continue
+        if sum(1 for c in cells if re.search(r"[:：]\s*\S", c)) * 2 >= len(cells):
+            continue  # "Label: value  Label: value" is one item written as a form, not a table header
         hits = sum(1 for c in cells if lidx.match(c, tier))
         if hits >= 3 and hits >= len(cells) // 2:
             return i

@@ -15,6 +15,7 @@ export default function SignUp() {
   const [err, setErr] = useState<string>();
   const [step, setStep] = useState(1);
   const [name, setName] = useState("Demo Medical Distribution");
+  const [nameEdited, setNameEdited] = useState(false);
   const [packId, setPackId] = useState<string>("");
   const [other, setOther] = useState("");
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
@@ -31,7 +32,8 @@ export default function SignUp() {
     const d: Record<string, Answer> = {};
     pack.onboarding.forEach((q) => { d[q.id] = q.default as Answer; });
     setAnswers(d);
-  }, [pack]);
+    if (!nameEdited) setName(`Demo ${t(pack.name, "en")}`);  // until a person types a name, it follows the business picked
+  }, [pack]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function create() {
     if (!pack) return;
@@ -57,8 +59,9 @@ export default function SignUp() {
           <p className="mt-4 max-w-lg text-lg text-muted">One AI back office for distributors that sell on credit. Tell it what business you run and it reshapes itself:
             the documents it reads, the checks it runs, the words it uses.</p>
           <ul className="mt-8 space-y-3 text-[15px]">
-            {["Reads POs, delivery notes and invoices in English and Arabic", "Runs the three-way match with your trade's rules, in code",
-              "Proposes credit notes and returns; a person approves every write", "Answers the owner's questions with read-only SQL"].map((x) => (
+            {["Reads your trade's papers in English and Arabic: orders, delivery notes, bookings, bills of lading, invoices",
+              "Checks them against each other with your trade's rules, in code",
+              "Proposes credit notes, corrections and returns; a person approves every write", "Answers the owner's questions with read-only SQL"].map((x) => (
               <li key={x} className="flex items-start gap-3"><span className="mt-0.5 grid size-5 place-items-center rounded-full bg-accent-soft text-accent"><Check className="size-3" /></span>{x}</li>
             ))}
           </ul>
@@ -85,7 +88,7 @@ export default function SignUp() {
                 <h2 className="text-xl font-semibold">Set up your back office</h2>
                 <p className="mt-1 text-sm text-muted">Pick your business type. Daftar loads that business pack.</p>
               </div>
-              <div><Label htmlFor="name">Company name</Label><Input id="name" value={name} onChange={(e) => setName(e.target.value)} /></div>
+              <div><Label htmlFor="name">Company name</Label><Input id="name" value={name} onChange={(e) => { setName(e.target.value); setNameEdited(true); }} /></div>
               <div className="space-y-2.5" role="radiogroup" aria-label="Business type">
                 {packs.map((p) => (
                   <button key={p.id} role="radio" aria-checked={packId === p.id} onClick={() => setPackId(p.id)}
@@ -140,7 +143,7 @@ export default function SignUp() {
                   )}
                 </div>
               ))}
-              <p className="rounded-md bg-surface-2 p-3 text-[13px] text-muted">Your workspace starts with synthetic demo data: 150 pharmacies, 400 medicines and six months of invoices. Nothing real.</p>
+              <p className="rounded-md bg-surface-2 p-3 text-[13px] text-muted">{pack?.demo_note?.en || "Your workspace starts with synthetic demo data. Nothing real."}</p>
               <div className="flex gap-2">
                 <Button onClick={() => setStep(1)} icon={<ArrowLeft className="size-4 rtl:rotate-180" />}>Back</Button>
                 <Button variant="primary" className="flex-1" loading={busy} onClick={create}>Create workspace</Button>

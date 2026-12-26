@@ -2,7 +2,7 @@
 import { AlertTriangle, CheckCircle2, Eye, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/lib/api";
-import { aed, t, u } from "@/lib/i18n";
+import { aed, joinNames, t, u } from "@/lib/i18n";
 import { useWs } from "@/components/workspace";
 import { Badge, Button, Card, CardHeader, Drawer, Empty, Input, Skeleton, Table, Tabs, Textarea, cx, useToast } from "@/components/ui";
 import { ErrorNote, PageTitle, useLoad } from "./common";
@@ -21,7 +21,8 @@ export default function Exceptions() {
   const list = sets.data || [];
   return (
     <div>
-      <PageTitle title={u("exceptions", lang)} sub={ar ? "الطلبات التي لم تجتز فحوص الحزمة" : "Orders where the PO, delivery note and invoice disagree. Each card shows what differs and the proposed fix."}
+      <PageTitle title={u("exceptions", lang)} sub={ar ? `حيث لا تتطابق ${joinNames(pack.set_documents.map((d) => t(d.name, "ar")), "ar")}. تُظهر كل بطاقة الفرق والإصلاح المقترح.`
+          : `Where the ${joinNames(pack.set_documents.map((d) => t(d.name, "en").toLowerCase()), "en")} disagree. Each card shows what differs and the proposed fix.`}
         right={<Tabs value={tab} onChange={setTab} tabs={[{ id: "open", label: ar ? "مفتوحة" : "Open" }, { id: "done", label: ar ? "منتهية" : "Resolved" },
           { id: "matched", label: u("matched", lang) }, { id: "waiting", label: ar ? "ناقصة" : "Waiting for documents" }]} />} />
       <ErrorNote err={sets.err} />
@@ -74,16 +75,22 @@ function SetDrawer({ id, onClose }: { id: string; onClose: () => void }) {
               <table className="w-full text-[12px]">
                 <thead><tr className="border-b border-border bg-surface-2 text-muted">
                   <th className="px-3 py-2 text-start font-medium">{t(pack.labels.product, lang, "Product")}</th>
-                  <th className="px-3 py-2 text-start font-medium">PO qty · price</th><th className="px-3 py-2 text-start font-medium">DN qty · batch · expiry</th>
-                  <th className="px-3 py-2 text-start font-medium">Invoice qty · price · batch</th></tr></thead>
+                  {pack.evidence.map((col) => (
+                    <th key={col.alias} className="px-3 py-2 text-start font-medium">{t(col.name, lang, col.alias)}
+                      <div className="text-[11px] font-normal">{col.fields.map((f) => t(f.label, lang, f.name)).join(" · ")}</div></th>))}
+                </tr></thead>
                 <tbody>{d.groups.map((g: any) => {
-                  const po = g.lines.po || [], dn = g.lines.dn || [], inv = g.lines.invoice || [];
                   return (
                     <tr key={g.key} className={cx("border-b border-border/60 last:border-0", failedKeys.has(g.key) && "bg-danger-soft/50")}>
-                      <td className="px-3 py-2"><div className="font-medium">{g.name}</div><div className="mono text-[11px] text-muted">{g.key}{g.aligned_by !== "key" && ` · aligned by ${g.aligned_by}`}</div></td>
-                      <td className="num px-3 py-2">{po.map((l: any, i: number) => <div key={i}>{l.qty} · {l.unit_price}</div>)}{!po.length && <span className="text-danger">{ar ? "غير مطلوب" : "not ordered"}</span>}</td>
-                      <td className="num px-3 py-2">{dn.map((l: any, i: number) => <div key={i}>{l.qty_delivered} · {l.batch} · {l.expiry}</div>)}{!dn.length && <span className="text-danger">{ar ? "لم يسلم" : "not delivered"}</span>}</td>
-                      <td className="num px-3 py-2">{inv.map((l: any, i: number) => <div key={i}>{l.qty} · {l.unit_price} · {l.batch}</div>)}{!inv.length && "–"}</td>
+                      <td className="px-3 py-2"><div className="font-medium">{g.name}</div><div className="mono text-[11px] text-muted">{g.key}{g.aligned_by !== "key" && ` · ${ar ? "مطابقة حسب" : "aligned by"} ${g.aligned_by}`}</div></td>
+                      {pack.evidence.map((col) => {
+                        const ls = g.lines[col.alias] || [];
+                        return (
+                          <td key={col.alias} className="num px-3 py-2">
+                            {ls.map((l: any, i: number) => <div key={i}>{col.fields.map((f) => l[f.name] ?? "–").join(" · ")}</div>)}
+                            {!ls.length && <span className="text-danger">{ar ? "غير موجود" : "not on this document"}</span>}
+                          </td>);
+                      })}
                     </tr>);
                 })}</tbody>
               </table>

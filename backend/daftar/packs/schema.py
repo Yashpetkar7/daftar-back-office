@@ -27,6 +27,7 @@ class Meta(Strict):
     name: I18n
     description: I18n = {}
     currency: str = "AED"
+    order: int = 100  # where the pack sits in the sign-up list (lower first)
 
 
 class OnboardingQuestion(Strict):
@@ -112,6 +113,7 @@ class Check(Strict):
     start: str | None = None  # period_days: header date the period starts on (counted as day 1)
     end: str | None = None  # period_days: header date the period ends on (counted)
     free: str | int | None = None  # period_days: days not charged: a header field, a number, or "{onboarding_question}"
+    per: str | None = None  # period_days: header number the allowed days are multiplied by (e.g. units on hire)
     fixes: list[str] = []  # action ids that can fix a failure, in order of preference
 
 
@@ -213,6 +215,8 @@ class UI(Strict):
     menu: list[MenuItem]
     accent: str = "#087F94"
     banner: I18n = {}
+    samples: list[str] = []  # example questions for "Ask Daftar", any language
+    demo_note: I18n = {}  # what the demo data holds, shown before a workspace is created
 
 
 class Evals(Strict):
@@ -299,7 +303,7 @@ class Pack(Strict):
                 errs.append(f"duplicate check id {c.id}")
             seen.add(c.id)
             frees = [c.free] if isinstance(c.free, str) and not c.free.startswith("{") else []
-            for ref in (c.left, c.right, c.field, c.ref, c.start, c.end, *frees):
+            for ref in (c.left, c.right, c.field, c.ref, c.start, c.end, c.per, *frees):
                 if ref is None:
                     continue
                 alias, _, fname = ref.partition(".")

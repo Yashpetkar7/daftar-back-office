@@ -70,7 +70,8 @@ def python_env() -> None:
 
 
 def data() -> None:
-    if not (ROOT / "data" / "generated" / "master.json").exists():
+    g = ROOT / "data" / "generated"
+    if not (g / "master.json").exists() or not (g / "freight_forwarder" / "master.json").exists():
         say("generating the synthetic data (a minute or two, once)")
         run([VPY, "-m", "daftar.gen"], cwd=BACKEND)
 

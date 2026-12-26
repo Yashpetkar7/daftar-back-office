@@ -184,16 +184,17 @@ def _run_check(pack, settings, c: Check, by_alias, dups, groups, ctx) -> list[Ch
             if t == "line_present":
                 ok = bool(g.get(ra))
                 out.append(CheckResult(c.id, t, c.severity, ok, g.key, None, nm, None,
-                                       "" if ok else f"{nm}: billed but not on the {ra.upper()}",
-                                       "" if ok else f"{nm}: مفوتر وغير موجود في {ra.upper()}"))
+                                       "" if ok else f"{nm}: billed but not on the {_doc(pack, ra).lower()}",
+                                       "" if ok else f"{nm}: مفوتر وغير موجود في {_doc(pack, ra, 'ar')}"))
                 continue
             if t == "equals":
                 if R is None:
                     continue
                 ok = L is not None and L <= R
                 out.append(CheckResult(c.id, t, c.severity, ok, g.key, None, sorted(L or []), sorted(R),
-                                       "" if ok else f"{nm}: {la} says {', '.join(sorted(L or []))}, {ra} says {', '.join(sorted(R))}",
-                                       "" if ok else f"{nm}: {la} {', '.join(sorted(L or []))} و {ra} {', '.join(sorted(R))}"))
+                                       "" if ok else f"{nm}: the {_doc(pack, la).lower()} says {', '.join(sorted(L or []))}, "
+                                                     f"the {_doc(pack, ra).lower()} says {', '.join(sorted(R))}",
+                                       "" if ok else f"{nm}: {_doc(pack, la, 'ar')} {', '.join(sorted(L or []))} و{_doc(pack, ra, 'ar')} {', '.join(sorted(R))}"))
                 continue
             if R is None:
                 if ftype in ("int", "number"):
@@ -202,15 +203,17 @@ def _run_check(pack, settings, c: Check, by_alias, dups, groups, ctx) -> list[Ch
                     continue
             if L is None:
                 out.append(CheckResult(c.id, t, c.severity, False, g.key, None, None, R,
-                                       f"{nm}: {la}.{lf} could not be read; please check", f"{nm}: لم تتم قراءة {lf}", unknown=True))
+                                       f"{nm}: {_lab(pack, la, lf).lower()} on the {_doc(pack, la).lower()} could not be read; please check",
+                                       f"{nm}: لم تتم قراءة {_lab(pack, la, lf, 'ar')}", unknown=True))
                 continue
             tol = Decimal(str(c.tol or 0))
             if c.tol_pct is not None:
                 tol += abs(R) * Decimal(str(c.tol_pct)) / 100
             ok = (L <= R + tol) if c.op == "le" else (L >= R - tol) if c.op == "ge" else abs(L - R) <= tol
             out.append(CheckResult(c.id, t, c.severity, ok, g.key, None, L, R,
-                                   "" if ok else f"{nm}: {la}.{lf} {L} vs {ra}.{rf} {R}",
-                                   "" if ok else f"{nm}: {la} {L} مقابل {ra} {R}"))
+                                   "" if ok else f"{nm}: {_lab(pack, la, lf).lower()} {L} on the {_doc(pack, la).lower()}, "
+                                                 f"{_lab(pack, ra, rf).lower()} {R} on the {_doc(pack, ra).lower()}",
+                                   "" if ok else f"{nm}: {_lab(pack, la, lf, 'ar')} {L} في {_doc(pack, la, 'ar')} مقابل {R} في {_doc(pack, ra, 'ar')}"))
     elif t in ("lines_vs_field", "period_days"):
         out += _line_qty_check(pack, settings, c, by_alias, groups)
     elif t == "date_after":
@@ -271,6 +274,12 @@ def _run_check(pack, settings, c: Check, by_alias, dups, groups, ctx) -> list[Ch
     return out
 
 
+def _doc(pack: Pack, alias: str, lang: str = "en") -> str:
+    """A document type's name from the pack, for messages people read."""
+    n = pack.doc_for_alias(alias).name
+    return n.get(lang) or n.get("en") or alias
+
+
 def _lab(pack: Pack, alias: str | None, fname: str | None, lang: str = "en") -> str:
     """A field's label from the pack, for messages people read."""
     if not alias or not fname:
@@ -320,17 +329,22 @@ def _line_qty_check(pack: Pack, settings: dict, c: Check, by_alias, groups: list
         ra, rf, _ = _ref(pack, c.right)
         rdocs = by_alias.get(ra, [])
         limit = next((_num(d.fields.get(rf)) for d in rdocs if d.fields.get(rf) is not None), None)
-        how_en = f"{ra}.{rf}"
+        how_en = f"{_lab(pack, ra, rf).lower()} on the {pack.doc_for_alias(ra).name.get('en', ra).lower()}"
     else:
         sa, sf, _ = _ref(pack, c.start)
         ea, ef, _ = _ref(pack, c.end)
         st = next((parse_iso(d.fields.get(sf)) for d in by_alias.get(sa, []) if d.fields.get(sf)), None)
         en = next((parse_iso(d.fields.get(ef)) for d in by_alias.get(ea, []) if d.fields.get(ef)), None)
         free = _resolve_free(c, settings, by_alias)
+        mult: Decimal | None = Decimal(1)
+        if c.per:
+            pa, pf, _ = _ref(pack, c.per)
+            mult = next((_num(d.fields.get(pf)) for d in by_alias.get(pa, []) if d.fields.get(pf) is not None), None)
         limit = None
-        if st is not None and en is not None and free is not None and en >= st:
-            limit = Decimal(max(0, (en - st).days + 1 - free))
-        how_en = f"{(en - st).days + 1 if st and en and en >= st else '?'} days from {sf} to {ef}, less {free if free is not None else '?'} free"
+        if st is not None and en is not None and free is not None and mult is not None and en >= st:
+            limit = Decimal(max(0, (en - st).days + 1 - free)) * mult
+        how_en = (f"{(en - st).days + 1 if st and en and en >= st else '?'} days from {_lab(pack, sa, sf).lower()} to {_lab(pack, ea, ef).lower()}, "
+                  f"less {free if free is not None else '?'} free" + (f", times {mult} {_lab(pack, pa, pf).lower()}" if c.per else ""))
     for g in groups:
         sel = [ln for _, ln in g.get(la) if all(str(ln.get(k) or "").upper() in vals for k, vals in where.items())]
         if not sel:

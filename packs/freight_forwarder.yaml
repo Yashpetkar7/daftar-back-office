@@ -1,0 +1,289 @@
+# Daftar business pack: freight forwarder (UAE)
+# Everything business-specific lives here. The engine reads it; no freight word is in engine code.
+# Checked against packs/pack.schema.json (generated from backend/daftar/packs/schema.py) at load time.
+#
+# What it checks: every carrier invoice against the carrier's booking confirmation (the booked rates and the
+# free days) and the bill of lading (how many containers really sailed), before the forwarder pays it or
+# passes the charges on to its client.
+
+meta:
+  id: freight_forwarder
+  version: 0.1.0
+  name: {en: Freight forwarder, ar: وكيل شحن}
+  description:
+    en: Freight forwarder that books sea freight with carriers for its clients. Checks every carrier invoice against the booked rates, the bill of lading and the free days before it is paid.
+    ar: وكيل شحن يحجز الشحن البحري لدى الخطوط الملاحية لعملائه. يتحقق من كل فاتورة ناقل مقابل الأسعار المحجوزة وبوليصة الشحن وأيام السماح قبل دفعها.
+  currency: AED
+  order: 2
+
+onboarding:
+  - id: credit_terms_days
+    ask: {en: "What credit terms do you give your clients?", ar: "ما مدة الائتمان التي تمنحها لعملائك؟"}
+    type: choice
+    options: [15, 30, 45, 60]
+    default: 30
+  - id: modes
+    ask: {en: "Which kinds of freight do you handle?", ar: "ما أنواع الشحن التي تتعامل معها؟"}
+    type: multi
+    options: [sea_fcl, sea_lcl, air, road]
+    default: [sea_fcl]
+  - id: default_free_days
+    ask: {en: "How many free days do your carriers usually give before demurrage?", ar: "كم يوم سماح تمنحه الخطوط الملاحية عادة قبل احتساب غرامة التأخير؟"}
+    type: int
+    default: 7
+  - id: seller_trn
+    ask: {en: "Your VAT TRN (15 digits)", ar: "رقم التسجيل الضريبي (15 رقمًا)"}
+    type: text
+    default: "100456789100003"
+
+roles: [owner, clerk, approver, operations_manager, viewer]
+approval_levels:
+  clerk: [clerk, approver, owner]
+  operations: [operations_manager, owner]
+
+documents:
+  booking_confirmation:
+    name: {en: Booking confirmation, ar: تأكيد الحجز}
+    keywords: ["booking confirmation", "rate confirmation", "booking note", "تأكيد الحجز", "تأكيد السعر"]
+    fields:
+      - {name: booking_number, type: code, required: true, label: {en: Booking number, ar: رقم الحجز},
+         synonyms: ["Booking No", "Booking Number", "Booking Ref", "Booking Reference", "BKG No", "BKG Ref", "رقم الحجز", "مرجع الحجز"]}
+      - {name: job_number, type: code, label: {en: Job number, ar: رقم الملف},
+         synonyms: ["Job No", "Job Number", "Your Ref", "Forwarder Ref", "File No", "رقم الملف", "رقم العملية", "مرجعكم"]}
+      - {name: customer_name, type: string, label: {en: Client, ar: العميل},
+         synonyms: ["Shipper", "Client", "Customer", "On Behalf Of", "الشاحن", "العميل", "نيابة عن"]}
+      - {name: customer_trn, type: trn, label: {en: Client TRN, ar: الرقم الضريبي للعميل},
+         synonyms: ["Shipper TRN", "Client TRN", "Customer TRN", "الرقم الضريبي للشاحن", "الرقم الضريبي للعميل"]}
+      - {name: carrier_name, type: string, label: {en: Carrier, ar: الناقل},
+         synonyms: ["Carrier", "Shipping Line", "Line", "الناقل", "الخط الملاحي"]}
+      - {name: booking_date, type: date, required: true, label: {en: Booking date, ar: تاريخ الحجز},
+         synonyms: ["Booking Date", "Date of Booking", "Date", "تاريخ الحجز", "التاريخ"]}
+      - {name: port_of_loading, type: string, label: {en: Port of loading, ar: ميناء الشحن},
+         synonyms: ["Port of Loading", "POL", "Load Port", "ميناء الشحن", "ميناء التحميل"]}
+      - {name: port_of_discharge, type: string, label: {en: Port of discharge, ar: ميناء التفريغ},
+         synonyms: ["Port of Discharge", "POD", "Discharge Port", "ميناء التفريغ", "ميناء الوصول"]}
+      - {name: free_days, type: int, required: true, label: {en: Free days, ar: أيام السماح},
+         synonyms: ["Free Days", "Free Time", "Free Time (days)", "Demurrage Free Days", "أيام السماح", "فترة السماح"]}
+    line_fields:
+      - {name: charge_code, type: code, required: true, label: {en: Charge code, ar: رمز الرسم}, synonyms: ["Charge Code", "Code", "رمز الرسم", "الرمز"]}
+      - {name: description, type: string, label: {en: Charge, ar: الرسم}, synonyms: ["Charge", "Description", "Charge Description", "الرسم", "الوصف"]}
+      - {name: basis, type: string, label: {en: Basis, ar: أساس الاحتساب}, synonyms: ["Basis", "Per", "Unit", "أساس الاحتساب", "الوحدة"]}
+      - {name: qty, type: int, label: {en: Qty, ar: الكمية}, synonyms: ["Qty", "Quantity", "Units", "الكمية"]}
+      - {name: unit_price, type: money, required: true, label: {en: Booked rate, ar: السعر المحجوز},
+         synonyms: ["Booked Rate", "Agreed Rate", "Rate", "Unit Price", "Price", "السعر المحجوز", "السعر المتفق عليه", "السعر"]}
+
+  bill_of_lading:
+    name: {en: Bill of lading, ar: بوليصة الشحن}
+    keywords: ["bill of lading", "b/l", "sea waybill", "بوليصة الشحن", "بوليصة شحن"]
+    fields:
+      - {name: bl_number, type: code, required: true, label: {en: B/L number, ar: رقم البوليصة},
+         synonyms: ["B/L No", "BL No", "B/L Number", "Bill of Lading No", "Waybill No", "رقم بوليصة الشحن", "رقم البوليصة"]}
+      - {name: booking_number, type: code, required: true, label: {en: Booking number, ar: رقم الحجز},
+         synonyms: ["Booking No", "Booking Number", "Booking Ref", "BKG No", "BKG Ref", "رقم الحجز", "مرجع الحجز"]}
+      - {name: carrier_name, type: string, label: {en: Carrier, ar: الناقل}, synonyms: ["Carrier", "Shipping Line", "الناقل", "الخط الملاحي"]}
+      - {name: vessel, type: string, label: {en: Vessel, ar: السفينة}, synonyms: ["Vessel", "Vessel / Voyage", "Vessel and Voyage", "السفينة", "السفينة والرحلة"]}
+      - {name: port_of_loading, type: string, label: {en: Port of loading, ar: ميناء الشحن},
+         synonyms: ["Port of Loading", "POL", "ميناء الشحن", "ميناء التحميل"]}
+      - {name: port_of_discharge, type: string, label: {en: Port of discharge, ar: ميناء التفريغ},
+         synonyms: ["Port of Discharge", "POD", "ميناء التفريغ", "ميناء الوصول"]}
+      - {name: container_count, type: int, required: true, label: {en: Containers, ar: عدد الحاويات},
+         synonyms: ["No. of Containers", "Number of Containers", "Total Containers", "Containers", "عدد الحاويات", "الحاويات"]}
+      - {name: on_board_date, type: date, label: {en: Shipped on board, ar: تاريخ الشحن على السفينة},
+         synonyms: ["Shipped on Board", "On Board Date", "Date of Shipment", "تاريخ الشحن على السفينة", "تاريخ الشحن"]}
+
+  carrier_invoice:
+    name: {en: Carrier invoice, ar: فاتورة الناقل}
+    keywords: ["tax invoice", "freight invoice", "invoice", "فاتورة ضريبية", "فاتورة شحن", "فاتورة"]
+    fields:
+      - {name: invoice_number, type: code, required: true, label: {en: Invoice number, ar: رقم الفاتورة},
+         synonyms: ["Invoice No", "Invoice Number", "Tax Invoice No", "Inv No", "Invoice #", "رقم الفاتورة", "فاتورة رقم"]}
+      - {name: booking_number, type: code, required: true, label: {en: Booking number, ar: رقم الحجز},
+         synonyms: ["Booking No", "Booking Number", "Booking Ref", "BKG No", "BKG Ref", "رقم الحجز", "مرجع الحجز"]}
+      - {name: bl_number, type: code, label: {en: B/L number, ar: رقم البوليصة},
+         synonyms: ["B/L No", "BL No", "B/L Number", "Bill of Lading No", "رقم بوليصة الشحن", "رقم البوليصة"]}
+      - {name: seller_trn, type: trn, required: true, label: {en: Carrier TRN, ar: الرقم الضريبي للناقل},
+         synonyms: ["Carrier TRN", "Supplier TRN", "Our TRN", "Seller TRN", "الرقم الضريبي للناقل", "الرقم الضريبي للمورد"]}
+      - {name: buyer_trn, type: trn, required: true, label: {en: Your TRN, ar: رقمكم الضريبي},
+         synonyms: ["Customer TRN", "Buyer TRN", "Bill To TRN", "Recipient TRN", "الرقم الضريبي للعميل", "الرقم الضريبي للمشتري"]}
+      - {name: invoice_date, type: date, required: true, label: {en: Invoice date, ar: تاريخ الفاتورة},
+         synonyms: ["Invoice Date", "Date of Issue", "Date", "تاريخ الفاتورة", "تاريخ الإصدار", "التاريخ"]}
+      - {name: due_date, type: date, label: {en: Due date, ar: تاريخ الاستحقاق}, synonyms: ["Due Date", "Payment Due", "Pay By", "تاريخ الاستحقاق"]}
+      - {name: discharge_date, type: date, label: {en: Discharge date, ar: تاريخ التفريغ},
+         synonyms: ["Discharge Date", "Discharged On", "Vessel Discharge", "تاريخ التفريغ"]}
+      - {name: empty_return_date, type: date, label: {en: Empty return date, ar: تاريخ إعادة الحاوية الفارغة},
+         synonyms: ["Empty Return Date", "Empty Returned On", "Container Returned", "تاريخ إعادة الحاوية الفارغة", "تاريخ إعادة الحاوية"]}
+      - {name: subtotal, type: money, required: true, label: {en: Subtotal, ar: المجموع قبل الضريبة},
+         synonyms: ["Subtotal", "Sub Total", "Total excl. VAT", "Taxable Amount", "المجموع قبل الضريبة", "المبلغ الخاضع للضريبة"]}
+      - {name: vat_total, type: money, required: true, label: {en: VAT, ar: ضريبة القيمة المضافة},
+         synonyms: ["VAT Amount", "Total VAT", "VAT", "ضريبة القيمة المضافة", "مبلغ الضريبة"]}
+      - {name: total_with_vat, type: money, required: true, label: {en: Total incl. VAT, ar: الإجمالي شامل الضريبة},
+         synonyms: ["Total incl. VAT", "Grand Total", "Amount Due", "Total", "الإجمالي شامل الضريبة", "المبلغ المستحق"]}
+    line_fields:
+      - {name: charge_code, type: code, required: true, label: {en: Charge code, ar: رمز الرسم}, synonyms: ["Charge Code", "Code", "رمز الرسم", "الرمز"]}
+      - {name: description, type: string, label: {en: Charge, ar: الرسم}, synonyms: ["Charge", "Description", "Charge Description", "الرسم", "الوصف"]}
+      - {name: basis, type: string, label: {en: Basis, ar: أساس الاحتساب}, synonyms: ["Basis", "Per", "Unit", "أساس الاحتساب", "الوحدة"]}
+      - {name: qty, type: int, required: true, label: {en: Qty, ar: الكمية}, synonyms: ["Qty", "Quantity", "Units", "الكمية"]}
+      - {name: unit_price, type: money, required: true, label: {en: Rate, ar: السعر}, synonyms: ["Rate", "Unit Price", "Price", "السعر", "سعر الوحدة"]}
+      - {name: vat_rate, type: percent, required: true, label: {en: VAT %, ar: نسبة الضريبة}, synonyms: ["VAT %", "VAT Rate", "Tax %", "نسبة الضريبة"]}
+      - {name: line_total, type: money, required: true, label: {en: Amount, ar: المبلغ}, synonyms: ["Amount", "Line Total", "Net", "المبلغ"]}
+
+entities:
+  customers: {key: id, columns: [id, name_en, name_ar, trn, emirate, type, credit_terms_days], label: {en: Clients and carriers, ar: العملاء والناقلون}}
+  products: {key: gtin, columns: [gtin, name_en, name_ar, unit, price_aed, vat_rate, category], label: {en: Charge codes, ar: رموز الرسوم}}
+
+matching:
+  aliases: {quote: booking_confirmation, bl: bill_of_lading, invoice: carrier_invoice}
+  anchor: quote
+  set: [quote, bl, invoice]
+  link_by: booking_number
+  line_key: charge_code
+  line_name: description
+  fuzzy: {date_window_days: 45, min_line_overlap: 0.5}
+  roles:  # where the money facts are, so the engine can compute credits without knowing this business
+    billed: {alias: invoice, qty: qty, price: unit_price, vat_rate: vat_rate}
+    agreed: {alias: quote, price: unit_price}
+  checks:
+    - {id: charge_was_booked, type: line_present, left: invoice.charge_code, right: quote.charge_code, severity: block, fixes: [dispute_charge],
+       label: {en: "Every billed charge is in the booking", ar: "كل رسم في الفاتورة موجود في الحجز"}}
+    - {id: rate_matches_booking, type: within_tolerance, left: invoice.unit_price, right: quote.unit_price, op: le, tol_pct: 0.5, severity: block, fixes: [dispute_charge],
+       label: {en: "Billed rate is not above the booked rate (0.5% tolerance)", ar: "السعر المفوتر لا يزيد عن السعر المحجوز (بسماحية \u20680.5%\u2069)"}}
+    - {id: containers_match_bl, type: lines_vs_field, left: invoice.qty, where: {basis: ["Per container", "لكل حاوية"]}, right: bl.container_count, op: le,
+       severity: block, fixes: [dispute_charge],
+       label: {en: "Per-container charges are not billed for more containers than the bill of lading shows", ar: "الرسوم لكل حاوية لا تزيد عن عدد الحاويات في البوليصة"}}
+    - {id: demurrage_days, type: period_days, left: invoice.qty, where: {charge_code: [DEM]}, start: invoice.discharge_date, end: invoice.empty_return_date,
+       free: quote.free_days, per: bl.container_count, op: le, severity: block, fixes: [dispute_charge],
+       label: {en: "Demurrage days are within the period less the free days", ar: "أيام غرامة التأخير ضمن المدة بعد خصم أيام السماح"}}
+    - {id: carrier_trn_format, type: trn_format, field: invoice.seller_trn, severity: block, fixes: [corrected_invoice],
+       label: {en: "Carrier TRN has 15 digits", ar: "الرقم الضريبي للناقل من 15 رقمًا"}}
+    - {id: carrier_known, type: in_master_data, field: invoice.seller_trn, table: customers, column: trn, severity: block, fixes: [corrected_invoice],
+       label: {en: "Carrier TRN belongs to a known carrier", ar: "الرقم الضريبي يعود لناقل معروف"}}
+    - {id: vat_math, type: sum_matches, doc: invoice, severity: block, fixes: [dispute_charge, corrected_invoice],
+       label: {en: "Line totals and VAT add up", ar: "مجاميع الأسطر والضريبة صحيحة"}}
+    - {id: not_duplicate, type: not_duplicate, doc: invoice, keys: [invoice_number, seller_trn], severity: block, fixes: [void_duplicate],
+       label: {en: "Invoice is not a duplicate", ar: "الفاتورة ليست مكررة"}}
+
+actions:
+  - {id: dispute_charge, tool: erp.create_credit_note, approval: clerk, max_auto_amount_aed: 0, kind: credit,
+     label: {en: Credit request to the carrier, ar: طلب إشعار دائن من الناقل},
+     lead: {en: "Ask the carrier to credit AED {amount}.", ar: "مطالبة الناقل بإشعار دائن بمبلغ {amount} درهم."}}
+  - {id: corrected_invoice, tool: erp.create_invoice, approval: clerk, max_auto_amount_aed: 0, kind: correct,
+     label: {en: Corrected invoice from the carrier, ar: فاتورة مصححة من الناقل},
+     lead: {en: Ask the carrier for a corrected invoice., ar: مطالبة الناقل بفاتورة مصححة.}}
+  - {id: void_duplicate, tool: erp.void_invoice, approval: clerk, max_auto_amount_aed: 0, kind: void,
+     label: {en: Reject the duplicate invoice, ar: رفض الفاتورة المكررة},
+     lead: {en: "Reject the second copy of the invoice; the first one stays.", ar: "رفض النسخة المكررة من الفاتورة، وتبقى الأولى."}}
+
+tickets:
+  - id: demurrage_dispute
+    label: {en: Demurrage dispute, ar: نزاع على غرامة التأخير}
+    keywords: ["demurrage", "free days", "free time", "detention", "days charged", "returned the container", "غرامة التأخير", "أيام السماح", "فترة السماح", "أعدنا الحاوية"]
+    evidence: [quote, bl, invoice]
+    resolutions: [dispute_charge]
+    checks: [demurrage_days]
+    reply:
+      en: "Dear {customer}, thank you for flagging the demurrage on invoice {invoice_number}. We checked the carrier's invoice against your booking and you are right: {detail}. We have asked the carrier for a credit of AED {amount} and will pass it on to you."
+      ar: "السادة {customer} المحترمين، شكرًا لتنبيهنا بخصوص غرامة التأخير في الفاتورة {invoice_number}. راجعنا فاتورة الناقل مقابل حجزكم وملاحظتكم صحيحة: {detail}. طلبنا من الناقل إشعارًا دائنًا بمبلغ {amount} درهم وسنحوّله إليكم."
+  - id: surcharge_not_agreed
+    label: {en: Charge not in the booking, ar: رسم غير موجود في الحجز}
+    keywords: ["surcharge", "not agreed", "never agreed", "extra charge", "peak season", "not in the quote", "رسم إضافي", "لم نتفق", "غير متفق عليه", "خارج العرض"]
+    evidence: [quote, invoice]
+    resolutions: [dispute_charge]
+    checks: [charge_was_booked]
+    reply:
+      en: "Dear {customer}, thank you for flagging invoice {invoice_number}. That charge is not in your booking: {detail}. We have asked the carrier for a credit of AED {amount}."
+      ar: "السادة {customer} المحترمين، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. هذا الرسم غير موجود في حجزكم: {detail}. طلبنا من الناقل إشعارًا دائنًا بمبلغ {amount} درهم."
+  - id: rate_above_booking
+    label: {en: Rate above the booking, ar: سعر أعلى من الحجز}
+    keywords: ["rate", "freight rate", "price", "overcharged", "higher than", "agreed rate", "السعر", "أعلى من", "السعر المتفق"]
+    evidence: [quote, invoice]
+    resolutions: [dispute_charge]
+    checks: [rate_matches_booking]
+    reply:
+      en: "Dear {customer}, thank you for flagging invoice {invoice_number}. The billed rate is above the booked rate: {detail}. We have asked the carrier for a credit of AED {amount}."
+      ar: "السادة {customer} المحترمين، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. السعر المفوتر أعلى من السعر المحجوز: {detail}. طلبنا من الناقل إشعارًا دائنًا بمبلغ {amount} درهم."
+  - id: container_count
+    label: {en: Wrong number of containers, ar: عدد حاويات غير صحيح}
+    keywords: ["containers", "container count", "one container", "extra container", "only shipped", "الحاويات", "عدد الحاويات", "حاوية إضافية"]
+    evidence: [bl, invoice]
+    resolutions: [dispute_charge]
+    checks: [containers_match_bl]
+    reply:
+      en: "Dear {customer}, thank you for flagging invoice {invoice_number}. The bill of lading shows fewer containers than were billed: {detail}. We have asked the carrier for a credit of AED {amount}."
+      ar: "السادة {customer} المحترمين، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. بوليصة الشحن تُظهر حاويات أقل من المفوترة: {detail}. طلبنا من الناقل إشعارًا دائنًا بمبلغ {amount} درهم."
+  - id: duplicate_invoice
+    label: {en: Billed twice, ar: فاتورة مكررة}
+    keywords: ["twice", "duplicate", "billed again", "same invoice", "double", "مرتين", "مكررة", "مكرر"]
+    evidence: [invoice]
+    resolutions: [void_duplicate]
+    checks: [not_duplicate]
+    reply:
+      en: "Dear {customer}, thank you for flagging invoice {invoice_number}. {detail}. We have rejected the duplicate."
+      ar: "السادة {customer} المحترمين، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. {detail}. رفضنا الفاتورة المكررة."
+  - id: vat_error
+    label: {en: VAT error, ar: خطأ في الضريبة}
+    keywords: ["vat", "tax amount", "tax is wrong", "zero rated", "الضريبة", "ضريبة القيمة المضافة"]
+    evidence: [invoice]
+    resolutions: [dispute_charge, corrected_invoice]
+    checks: [vat_math]
+    reply:
+      en: "Dear {customer}, thank you for flagging invoice {invoice_number}. {detail}. We have asked the carrier to correct it."
+      ar: "السادة {customer} المحترمين، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. {detail}. طلبنا من الناقل تصحيحها."
+
+analytics:
+  views:
+    - name: v_ar_aging
+      description: {en: "One row per client invoice with what is still owed and how late it is", ar: "صف لكل فاتورة عميل مع المبلغ المتبقي ومدة التأخير"}
+      columns: {customer_id: client id, customer_name_en: client name in English, customer_name_ar: client name in Arabic, emirate: emirate, customer_type: client type, invoice_number: invoice number, invoice_date: invoice date, due_date: due date, amount_aed: invoice total incl VAT, paid_aed: amount paid, outstanding_aed: amount still owed, days_overdue: days past due date (0 if not due), aging_bucket: current 1-30 31-60 61-90 90+, is_disputed: 1 if the invoice has an open dispute}
+    - name: v_open_disputes
+      description: {en: "Open disputes found in carrier invoices or raised by clients", ar: "النزاعات المفتوحة في فواتير الناقلين أو من العملاء"}
+      columns: {customer_id: client id, customer_name_en: client name, customer_name_ar: client name in Arabic, invoice_number: invoice number, reason: check or ticket type, disputed_aed: amount in dispute, opened_date: date opened, status: open or proposed}
+    - name: v_sales_by_customer
+      description: {en: "Billing per client and month", ar: "الفواتير لكل عميل وشهر"}
+      columns: {customer_id: client id, customer_name_en: client name, customer_name_ar: client name in Arabic, emirate: emirate, month: YYYY-MM, invoices: invoice count, sales_aed: total incl VAT}
+  kpis:
+    - {id: overdue_aed, label: {en: Overdue from clients, ar: متأخرات العملاء}, format: aed, sql: "SELECT COALESCE(SUM(outstanding_aed),0) AS v FROM v_ar_aging WHERE days_overdue > 0"}
+    - {id: disputed_aed, label: {en: Disputed with carriers, ar: قيد النزاع مع الناقلين}, format: aed, sql: "SELECT COALESCE(SUM(disputed_aed),0) AS v FROM v_open_disputes"}
+    - {id: dso_days, label: {en: Days sales outstanding, ar: أيام التحصيل}, format: days, sql: "SELECT ROUND(COALESCE(SUM(outstanding_aed),0) / MAX((SELECT SUM(sales_aed) FROM v_sales_by_customer) / 180.0, 1), 1) AS v FROM v_ar_aging"}
+  glossary:
+    customer: [client, clients, shipper, shippers, consignee, customer, customers, عميل, العملاء, الشاحن, الشاحنين]
+    overdue: [overdue, late, past due, unpaid, متأخر, متأخرة, المتأخرة, متأخرين, المتأخرين]
+    disputed: [disputed, dispute, disputes, in dispute, نزاع, متنازع, النزاعات]
+    sales: [sales, billing, billed, revenue, مبيعات, المبيعات, الفواتير]
+
+ui:
+  accent: "#1D5FA8"
+  banner:
+    en: "Freight pack active: checks every carrier invoice against the booked rates, the bill of lading and the free days."
+    ar: "حزمة الشحن مفعّلة: تتحقق من كل فاتورة ناقل مقابل الأسعار المحجوزة وبوليصة الشحن وأيام السماح."
+  samples: ["Which clients are more than 60 days overdue?", "من هم العملاء المتأخرون أكثر من 60 يوما؟", "How much is in dispute?",
+            "Top 5 clients by sales last month", "المبيعات حسب الإمارة", "Delete the old invoices"]
+  demo_note:
+    en: "Your workspace starts with synthetic demo data: 120 clients, 8 carriers, 11 charge codes and six months of invoices. Nothing real."
+    ar: "تبدأ مساحة العمل ببيانات تجريبية مصطنعة: 120 عميلًا و8 ناقلين و11 رمز رسوم وفواتير ستة أشهر. لا شيء حقيقي."
+  labels:
+    customer: {en: Client, ar: عميل}
+    customers: {en: Clients, ar: العملاء}
+    product: {en: Charge, ar: رسم}
+    products: {en: Charges, ar: الرسوم}
+    order_set: {en: Shipment, ar: شحنة}
+    approver_hint: {en: "A clerk or approver signs off each request to a carrier.", ar: "يوافق الموظف أو المعتمد على كل طلب يُرسل إلى الناقل."}
+  menu:
+    - {id: home, label: {en: Today, ar: اليوم}, icon: sun}
+    - {id: inbox, label: {en: Inbox, ar: الوارد}, icon: inbox}
+    - {id: exceptions, label: {en: Carrier invoice problems, ar: مشكلات فواتير الناقلين}, icon: alert}
+    - {id: approvals, label: {en: Approvals, ar: الموافقات}, icon: check}
+    - {id: analyst, label: {en: Ask Daftar, ar: اسأل دفتر}, icon: chat}
+    - {id: tickets, label: {en: Client tickets, ar: تذاكر العملاء}, icon: ticket}
+    - {id: control, label: {en: Control room, ar: غرفة التحكم}, icon: gauge}
+    - {id: audit, label: {en: Audit log, ar: سجل التدقيق}, icon: list}
+
+evals:
+  targets:
+    reader_f1_clean_en: 0.97
+    reader_f1_ar_bilingual: 0.92
+    reader_f1_phone: 0.85
+    reader_exact_key_fields: 0.98
+    reader_made_up_absent: 0
+    matcher_recall: 0.98
+    matcher_precision: 0.90
+    matcher_fix_correct: 0.85

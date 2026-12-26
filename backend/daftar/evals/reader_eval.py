@@ -14,20 +14,45 @@ from daftar.models.gateway import ModelGateway
 
 KEY_FIELDS = {"batch", "expiry", "gtin", "qty", "qty_delivered", "unit_price", "line_total", "subtotal", "vat_total", "total_with_vat"}
 FREE_TEXT = {"customer_name", "description"}
+MONEY = {"unit_price", "line_total", "subtotal", "vat_total", "total_with_vat"}
+NUMERIC = {"qty", "qty_delivered", "vat_rate"}
 
 
-def _eq(field: str, a, b) -> bool:
+def field_kinds(pack) -> dict:
+    """Which fields are key fields, free text, money and numbers, from the pack's field types (no business words)."""
+    key, free, mon, num = set(), set(), set(), set()
+    for dt in pack.documents.values():
+        for f in dt.fields + dt.line_fields:
+            if f.type == "string":
+                free.add(f.name)
+            if f.type == "money":
+                mon.add(f.name)
+            if f.type in ("int", "number", "percent"):
+                num.add(f.name)
+        for f in dt.line_fields:
+            if f.type in ("gtin", "batch", "date", "int", "money", "code"):
+                key.add(f.name)
+        for f in dt.fields:
+            if f.type == "money":
+                key.add(f.name)
+    return {"key": key, "free": free, "money": mon, "numeric": num, "line_key": pack.matching.line_key}
+
+
+def _eq(field: str, a, b, kinds: dict | None = None) -> bool:
+    free = kinds["free"] if kinds else FREE_TEXT
+    mon = kinds["money"] if kinds else MONEY
+    num = kinds["numeric"] if kinds else NUMERIC
     if a is None or b is None:
         return a is None and b is None
-    if field in FREE_TEXT:
+    if field in free:
         na, nb = re.sub(r"\s+", " ", str(a)).strip().lower(), re.sub(r"\s+", " ", str(b)).strip().lower()
         return fuzz.ratio(na, nb) >= 90
-    if field in ("unit_price", "line_total", "subtotal", "vat_total", "total_with_vat"):
+    if field in mon:
         try:
             return Decimal(str(a)) == Decimal(str(b))
         except Exception:
             return False
-    if field in ("qty", "qty_delivered", "vat_rate"):
+    if field in num:
         try:
             return float(a) == float(b)
         except Exception:
@@ -36,7 +61,8 @@ def _eq(field: str, a, b) -> bool:
 
 
 class Tally:
-    def __init__(self):
+    def __init__(self, kinds: dict | None = None):
+        self.kinds = kinds
         self.tp = self.fp = self.fn = 0
         self.key_ok = self.key_n = 0
         self.made_up = 0
@@ -48,8 +74,8 @@ class Tally:
             self.fp += 1
             self.made_up += 1
             return
-        ok = _eq(field, pred, gold)
-        if field in KEY_FIELDS:
+        ok = _eq(field, pred, gold, self.kinds)
+        if field in (self.kinds["key"] if self.kinds else KEY_FIELDS):
             self.key_n += 1
             self.key_ok += int(ok)
         if ok:
@@ -72,15 +98,18 @@ class Tally:
                 "made_up_absent": self.made_up, "fields": self.tp + self.fn}
 
 
-def score_doc(pred: dict, truth: dict) -> Tally:
-    t = Tally()
+
+
+def score_doc(pred: dict, truth: dict, kinds: dict | None = None) -> Tally:
+    t = Tally(kinds)
+    lk = kinds["line_key"] if kinds else "gtin"
     for k, gold in truth["fields"].items():
         t.add(k, pred["fields"].get(k), gold)
     plines, glines = pred["lines"], truth["lines"]
-    by_gtin = {pl.get("gtin"): pl for pl in plines if pl.get("gtin")}
+    by_gtin = {pl.get(lk): pl for pl in plines if pl.get(lk)}
     used = set()
     for i, gl in enumerate(glines):
-        pl = by_gtin.get(gl.get("gtin"))
+        pl = by_gtin.get(gl.get(lk))
         if pl is None and i < len(plines) and i not in used:
             pl = plines[i]
         if pl is not None:
@@ -96,8 +125,9 @@ def score_doc(pred: dict, truth: dict) -> Tally:
 
 def run(sets_path: Path, pack, master_hint: dict | None, gateway: ModelGateway | None = None, limit: int | None = None) -> dict:
     gw = gateway or ModelGateway()
-    groups: dict[str, Tally] = defaultdict(Tally)
-    total = Tally()
+    kinds = field_kinds(pack)
+    groups: dict[str, Tally] = defaultdict(lambda: Tally(kinds))
+    total = Tally(kinds)
     type_ok = type_n = 0
     errors = []
     n_sets = 0
@@ -115,7 +145,7 @@ def run(sets_path: Path, pack, master_hint: dict | None, gateway: ModelGateway |
                 if flat["doc_type"] != d["doc_type"]:
                     errors.append({"doc_id": d["doc_id"], "error": "doc_type", "got": flat["doc_type"]})
                     flat = {"fields": {}, "lines": []}
-                t = score_doc(flat, d["truth"])
+                t = score_doc(flat, d["truth"], kinds)
                 total.merge(t)
                 lang = "en" if d["lang"] == "en" else "ar_bilingual"
                 groups[f"{lang}/{d['noise']}"].merge(t)

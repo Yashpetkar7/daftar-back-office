@@ -64,13 +64,27 @@ def _gw(conn) -> ModelGateway:
 def pack_summary(p) -> dict:
     return {"id": p.meta.id, "version": p.meta.version, "name": p.meta.name, "description": p.meta.description,
             "onboarding": [q.model_dump() for q in p.onboarding], "menu": [m.model_dump() for m in p.ui.menu],
-            "accent": p.ui.accent, "banner": p.ui.banner, "labels": p.ui.labels,
+            "accent": p.ui.accent, "banner": p.ui.banner, "labels": p.ui.labels, "samples": p.ui.samples, "demo_note": p.ui.demo_note,
             "documents": {k: {"name": v.name} for k, v in p.documents.items()},
             "checks": [{"id": c.id, "label": c.label, "severity": c.severity} for c in p.matching.checks],
             "tickets": [{"id": t.id, "label": t.label} for t in p.tickets],
             "actions": [{"id": a.id, "label": a.label, "approval": a.approval} for a in p.actions],
             "kpis": [{"id": k.id, "label": k.label, "format": k.format} for k in p.analytics.kpis],
-            "roles": p.roles, "approval_levels": p.approval_levels}
+            "roles": p.roles, "approval_levels": p.approval_levels, "evidence": evidence_columns(p),
+            "set_documents": [{"alias": a, "name": p.doc_for_alias(a).name} for a in p.matching.set]}
+
+
+def evidence_columns(p) -> list[dict]:
+    """One column per document of a set, with the line fields worth showing side by side (from the pack, any business)."""
+    m = p.matching
+    out = []
+    for alias in m.set:
+        dt = p.doc_for_alias(alias)
+        fields = [{"name": f.name, "label": f.label} for f in dt.line_fields
+                  if f.name not in (m.line_key, m.line_name) and f.type != "string" and f.name != "line_total"]
+        if dt.line_fields:  # a document with no lines (e.g. one that only states a count) is shown in the check's own words
+            out.append({"alias": alias, "name": dt.name, "fields": fields})
+    return out
 
 
 @app.get("/api/health")
@@ -80,7 +94,7 @@ def health():
 
 @app.get("/api/packs")
 def list_packs():
-    return [pack_summary(p) for p in available_packs().values()]
+    return [pack_summary(p) for p in sorted(available_packs().values(), key=lambda p: (p.meta.order, p.meta.id))]
 
 
 @app.get("/api/packs/{pack_id}")
@@ -118,6 +132,7 @@ def get_ws(ws_id: str):
 class PackSwitchIn(BaseModel):
     pack_id: str
     answers: dict[str, Any] = {}
+    seed_demo: bool = False  # also load the new pack's demo data (clients, history, charge codes)
 
 
 @app.post("/api/workspaces/{ws_id}/pack")
@@ -126,7 +141,7 @@ def switch(ws_id: str, body: PackSwitchIn, x_user_id: str | None = Header(None))
         u = _user(conn, ws_id, x_user_id)
         if svc.user_role(conn, ws_id, u) != "owner":
             raise HTTPException(403, "only the owner can change the business pack")
-        return svc.switch_pack(conn, ws_id, body.pack_id, u, body.answers)
+        return svc.switch_pack(conn, ws_id, body.pack_id, u, body.answers, seed=body.seed_demo)
 
 
 @app.get("/api/workspaces/{ws_id}/kpis")
@@ -222,13 +237,15 @@ def process(ws_id: str, x_user_id: str | None = Header(None)):
 
 @app.get("/api/workspaces/{ws_id}/demo-inbox")
 def demo_inbox(ws_id: str):
-    d = DATA_DIR / "generated" / "demo_inbox"
+    with tx() as conn:
+        d = svc.generated_dir(svc.get_workspace(conn, ws_id)["pack_id"]) / "demo_inbox"
     return sorted(p.name for p in d.glob("*.txt")) if d.exists() else []
 
 
 @app.post("/api/workspaces/{ws_id}/demo-inbox/load")
 def demo_inbox_load(ws_id: str, x_user_id: str | None = Header(None), only: str | None = None):
-    d = DATA_DIR / "generated" / "demo_inbox"
+    with tx() as conn:
+        d = svc.generated_dir(svc.get_workspace(conn, ws_id)["pack_id"]) / "demo_inbox"
     files = sorted(d.glob("*.txt")) if d.exists() else []
     if only:
         files = [f for f in files if f.name == only]

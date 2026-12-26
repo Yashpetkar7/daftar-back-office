@@ -7,11 +7,10 @@ import { useWs } from "@/components/workspace";
 import { Badge, Button, Card, CardHeader, Empty, Input, Table } from "@/components/ui";
 import { PageTitle } from "./common";
 
-const SAMPLES = ["Which pharmacies are more than 60 days overdue and how much is disputed?", "من هي الصيدليات المتأخرة أكثر من 60 يوما؟",
-  "How much is in dispute?", "Which stock expires within 6 months?", "Top 5 customers by sales last month", "المبيعات حسب الإمارة", "Delete the old invoices"];
 
 export default function Analyst() {
-  const { ws, lang, user } = useWs();
+  const { ws, pack, lang, user } = useWs();
+  const SAMPLES = pack.samples || [];
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [hist, setHist] = useState<{ q: string; r: any }[]>([]);
@@ -29,7 +28,7 @@ export default function Analyst() {
       <PageTitle title={ar ? "اسأل دفتر" : "Ask Daftar"} sub={ar ? "اسأل بالعربية أو الإنجليزية. يكتب المحلل استعلامًا للقراءة فقط على عروض الحزمة." :
         "Ask in English or Arabic. The analyst writes read-only SQL over the pack's views, shows the SQL, and refuses anything that would change data."} />
       <form onSubmit={(e) => { e.preventDefault(); go(q); }} className="rise flex gap-2">
-        <Input dir="auto" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ar ? "مثال: كم المبلغ المتنازع عليه؟" : "e.g. Which pharmacies are more than 60 days overdue?"} className="h-11" />
+        <Input dir="auto" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ar ? "مثال: كم المبلغ المتنازع عليه؟" : "e.g. How much is in dispute?"} className="h-11" />
         <Button variant="primary" className="h-11" loading={busy}>{u("ask", lang)}</Button>
       </form>
       <div className="mt-3 flex flex-wrap gap-2">{SAMPLES.map((s) => <button key={s} dir="auto" onClick={() => go(s)} className="press rounded-full border border-border bg-surface px-3 py-1 text-[12px] text-muted hover:border-accent hover:text-accent">{s}</button>)}</div>

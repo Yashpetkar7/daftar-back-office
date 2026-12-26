@@ -27,6 +27,8 @@ jobs:
         run: cd backend && python -m daftar.gen
       - name: Dev scorecard (fails if a score drops more than 2 points)
         run: cd backend && python -m daftar.evals.run --split dev --gate
+      - name: Freight dev scorecard (same gate)
+        run: cd backend && python -m daftar.evals.run --pack freight_forwarder --split dev --gate
 
   web:
     runs-on: ubuntu-latest

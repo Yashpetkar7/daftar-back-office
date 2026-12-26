@@ -10,6 +10,7 @@ meta:
     en: Medicine and medical supply distributor selling on credit to pharmacies, clinics and hospitals. Checks batch, expiry and GS1 codes.
     ar: موزع أدوية ومستلزمات طبية يبيع بالآجل للصيدليات والعيادات والمستشفيات. يتحقق من التشغيلة وتاريخ الانتهاء ورموز GS1.
   currency: AED
+  order: 1
 
 onboarding:
   - id: credit_terms_days
@@ -268,6 +269,12 @@ ui:
   banner:
     en: "Pharma pack active: checks GS1 codes, batch, expiry and the 3-way match on every order."
     ar: "حزمة الأدوية مفعّلة: تتحقق من رموز GS1 والتشغيلة وتاريخ الانتهاء والمطابقة الثلاثية لكل طلب."
+  samples: ["Which pharmacies are more than 60 days overdue and how much is disputed?", "من هي الصيدليات المتأخرة أكثر من 60 يوما؟",
+            "How much is in dispute?", "Which stock expires within 6 months?", "Top 5 customers by sales last month", "المبيعات حسب الإمارة",
+            "Delete the old invoices"]
+  demo_note:
+    en: "Your workspace starts with synthetic demo data: 150 pharmacies, 400 medicines and six months of invoices. Nothing real."
+    ar: "تبدأ مساحة العمل ببيانات تجريبية مصطنعة: 150 صيدلية و400 دواء وفواتير ستة أشهر. لا شيء حقيقي."
   labels:
     customer: {en: Pharmacy, ar: صيدلية}
     customers: {en: Pharmacies, ar: الصيدليات}

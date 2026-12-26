@@ -28,3 +28,11 @@ export const fmt = (v: unknown, format: string, lang: Lang) => {
   if (format === "percent") return `${Math.round(Number(v) * 100)}%`;
   return String(v);
 };
+
+
+/** "a, b and c" in English, "أ وب وج" in Arabic: the names of the documents a set needs, for screen text. */
+export function joinNames(names: string[], lang: "en" | "ar"): string {
+  if (names.length <= 1) return names.join("");
+  if (lang === "ar") return names.join(" و");
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}

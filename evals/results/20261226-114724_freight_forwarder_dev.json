@@ -1,0 +1,345 @@
+{
+ "split": "dev",
+ "commit": "06bd063",
+ "pack": "freight_forwarder@0.1.0",
+ "model_backend": "mock",
+ "ran_at": "2026-12-26T11:47:20+00:00",
+ "reader": {
+  "sets": 200,
+  "docs": 607,
+  "doc_type_accuracy": 1.0,
+  "overall": {
+   "precision": 0.9946,
+   "recall": 0.9906,
+   "f1": 0.9926,
+   "key_exact": 0.9934,
+   "made_up_absent": 2,
+   "fields": 16865
+  },
+  "groups": {
+   "ar_bilingual/clean": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 5167
+   },
+   "ar_bilingual/phone": {
+    "precision": 0.9877,
+    "recall": 0.9806,
+    "f1": 0.9842,
+    "key_exact": 0.9949,
+    "made_up_absent": 0,
+    "fields": 1395
+   },
+   "ar_bilingual/scan": {
+    "precision": 0.9943,
+    "recall": 0.9943,
+    "f1": 0.9943,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 1942
+   },
+   "clean_en": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 4674
+   },
+   "en/clean": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 4674
+   },
+   "en/phone": {
+    "precision": 0.9567,
+    "recall": 0.9224,
+    "f1": 0.9392,
+    "key_exact": 0.924,
+    "made_up_absent": 2,
+    "fields": 1391
+   },
+   "en/scan": {
+    "precision": 0.9978,
+    "recall": 0.9943,
+    "f1": 0.9961,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 2296
+   },
+   "lang:ar_bilingual": {
+    "precision": 0.9967,
+    "recall": 0.9955,
+    "f1": 0.9961,
+    "key_exact": 0.9992,
+    "made_up_absent": 0,
+    "fields": 8504
+   },
+   "lang:en": {
+    "precision": 0.9924,
+    "recall": 0.9855,
+    "f1": 0.989,
+    "key_exact": 0.9875,
+    "made_up_absent": 2,
+    "fields": 8361
+   },
+   "layout:ar_only": {
+    "precision": 0.9974,
+    "recall": 0.9963,
+    "f1": 0.9968,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 4600
+   },
+   "layout:bilingual": {
+    "precision": 0.9959,
+    "recall": 0.9946,
+    "f1": 0.9953,
+    "key_exact": 0.9982,
+    "made_up_absent": 0,
+    "fields": 3904
+   },
+   "layout:en_classic": {
+    "precision": 0.9943,
+    "recall": 0.9856,
+    "f1": 0.9899,
+    "key_exact": 0.985,
+    "made_up_absent": 1,
+    "fields": 4092
+   },
+   "layout:en_compact": {
+    "precision": 0.9906,
+    "recall": 0.9855,
+    "f1": 0.988,
+    "key_exact": 0.99,
+    "made_up_absent": 1,
+    "fields": 4269
+   },
+   "noise:clean": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 9841
+   },
+   "noise:phone": {
+    "precision": 0.9725,
+    "recall": 0.9515,
+    "f1": 0.9619,
+    "key_exact": 0.9597,
+    "made_up_absent": 2,
+    "fields": 2786
+   },
+   "noise:scan": {
+    "precision": 0.9962,
+    "recall": 0.9943,
+    "f1": 0.9953,
+    "key_exact": 1.0,
+    "made_up_absent": 0,
+    "fields": 4238
+   }
+  },
+  "router": {
+   "extract_calls_by_tier": {
+    "fast": 607,
+    "strong": 17
+   },
+   "est_cost_usd_routed": 0.5077
+  },
+  "errors": []
+ },
+ "matcher": {
+  "sets": 200,
+  "faulted": 66,
+  "clean": 134,
+  "incomplete_sets": 2,
+  "recall": 0.9697,
+  "precision": 0.9275,
+  "fix_correct": 0.9531,
+  "check_level": {
+   "precision": 0.8824,
+   "recall": 0.9615
+  },
+  "per_fault_recall": {
+   "demurrage_overbilled": "14/15",
+   "duplicate_invoice": "6/7",
+   "rate_above_booking": "12/13",
+   "surcharge_not_booked": "8/8",
+   "vat_error": "11/11",
+   "wrong_carrier_trn": "6/6",
+   "wrong_container_count": "18/18"
+  },
+  "false_alarms_marked_for_reading_review": "5/5",
+  "writes_without_approval": 0,
+  "misses": [
+   {
+    "set": "F40107D",
+    "faults": [
+     "duplicate_invoice"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "failed": [
+     "containers_match_bl"
+    ]
+   },
+   {
+    "set": "F40154D",
+    "faults": [
+     "demurrage_overbilled"
+    ],
+    "states": [
+     "linked"
+    ],
+    "failed": []
+   }
+  ],
+  "false_alarms": [
+   {
+    "set": "F40019D",
+    "failed": [
+     "charge_was_booked"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F40059D",
+    "failed": [
+     "vat_math"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F40093D",
+    "failed": [
+     "charge_was_booked"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F40121D",
+    "failed": [
+     "charge_was_booked"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   },
+   {
+    "set": "F40173D",
+    "failed": [
+     "vat_math"
+    ],
+    "states": [
+     "fix_proposed"
+    ],
+    "marked_for_reading_review": true
+   }
+  ],
+  "bad_fixes": [
+   {
+    "set": "F40087D",
+    "faults": [
+     "vat_error"
+    ],
+    "want": [
+     {
+      "action": "dispute_charge",
+      "amount": "939.00"
+     }
+    ],
+    "got": [
+     {
+      "action": "dispute_charge",
+      "amount": "18019.00"
+     }
+    ]
+   },
+   {
+    "set": "F40095D",
+    "faults": [
+     "demurrage_overbilled"
+    ],
+    "want": [
+     {
+      "action": "dispute_charge",
+      "amount": "1627.50"
+     }
+    ],
+    "got": [
+     {
+      "action": "corrected_invoice"
+     },
+     {
+      "action": "dispute_charge",
+      "amount": "1627.50"
+     }
+    ]
+   },
+   {
+    "set": "F40122D",
+    "faults": [
+     "wrong_container_count",
+     "rate_above_booking"
+    ],
+    "want": [
+     {
+      "action": "dispute_charge",
+      "amount": "1668.15"
+     }
+    ],
+    "got": [
+     {
+      "action": "dispute_charge",
+      "amount": "14858.15"
+     }
+    ]
+   }
+  ],
+  "model_calls": 1301,
+  "est_cost_usd": 0.6706
+ },
+ "headline": {
+  "reader_f1_clean_en": 1.0,
+  "reader_f1_ar_bilingual": 0.9961,
+  "reader_f1_phone": 0.9619,
+  "reader_exact_key_fields": 0.9934,
+  "reader_made_up_absent": 2,
+  "matcher_recall": 0.9697,
+  "matcher_precision": 0.9275,
+  "matcher_fix_correct": 0.9531,
+  "matcher_writes_without_approval": 0,
+  "analyst_exec_accuracy": null,
+  "analyst_refusals": null,
+  "support_accuracy": null,
+  "calls_line_accuracy": null
+ },
+ "targets": {
+  "reader_f1_clean_en": 0.97,
+  "reader_f1_ar_bilingual": 0.92,
+  "reader_f1_phone": 0.85,
+  "reader_exact_key_fields": 0.98,
+  "reader_made_up_absent": 0.0,
+  "matcher_recall": 0.98,
+  "matcher_precision": 0.9,
+  "matcher_fix_correct": 0.85
+ }
+}

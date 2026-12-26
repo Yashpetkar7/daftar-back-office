@@ -1,4 +1,4 @@
-"""python -m daftar.gen  ->  writes all synthetic data under data/generated/ (seeded, repeatable)."""
+"""python -m daftar.gen  ->  writes all synthetic data under data/generated/ (seeded, repeatable): pharma at the top, freight in data/generated/freight_forwarder/."""
 from __future__ import annotations
 
 import argparse
@@ -76,4 +76,8 @@ if __name__ == "__main__":
     ap.add_argument("--out", default=str(DATA_DIR / "generated"))
     ap.add_argument("--n", type=int, default=300)
     a = ap.parse_args()
-    print(json.dumps(generate(Path(a.out), a.n), indent=1))
+    out = Path(a.out)
+    counts = generate(out, a.n)
+    from daftar.gen import freight  # every other pack's data goes in a folder of its own
+    counts["freight_forwarder"] = freight.generate(out / freight.PACK_ID)
+    print(json.dumps(counts, indent=1))

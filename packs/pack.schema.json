@@ -398,6 +398,18 @@
           "default": null,
           "title": "Free"
         },
+        "per": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Per"
+        },
         "fixes": {
           "default": [],
           "items": {
@@ -759,6 +771,11 @@
           "default": "AED",
           "title": "Currency",
           "type": "string"
+        },
+        "order": {
+          "default": 100,
+          "title": "Order",
+          "type": "integer"
         }
       },
       "required": [
@@ -1003,6 +1020,22 @@
           },
           "default": {},
           "title": "Banner",
+          "type": "object"
+        },
+        "samples": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Samples",
+          "type": "array"
+        },
+        "demo_note": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Demo Note",
           "type": "object"
         }
       },

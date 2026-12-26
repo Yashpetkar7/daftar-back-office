@@ -9,8 +9,18 @@ word, field or rule in code.
 
 **Everything in this repo is synthetic.** No real company, person, TRN, GTIN or price.
 
-The first pack is a **pharma distributor** (batch, expiry, GS1 codes, returns of expiring stock). A second pack
-(freight forwarder or FMCG wholesale) comes next; adding one is a YAML file plus, at most, a small module.
+Two packs ship today, run by the same engine:
+
+- **Pharma distributor** (`packs/pharma_distributor.yaml`): purchase order, delivery note and tax invoice; batch, expiry,
+  GS1 codes, returns of expiring stock.
+- **Freight forwarder** (`packs/freight_forwarder.yaml`): the carrier's booking confirmation (booked rates and free days),
+  the bill of lading and the carrier's invoice; catches a surcharge that was never booked, a rate above the booking,
+  more containers billed than sailed, and demurrage days beyond the free time; asks the carrier for the credit.
+
+An owner can switch a workspace from one pack to the other live (the switch bar at the top, owner only); the demo switch
+also loads the new pack's own synthetic clients, history and demo inbox. A test checks that no freight word appears in
+engine code; the engine reads the pack's `matching.roles` (which document is billed, which holds the agreed price,
+which proves receipt) and each action's `kind` (credit, correct, void, return).
 
 ## What runs today (free, no API key)
 
@@ -89,6 +99,24 @@ Read these honestly: the stand-ins are rule systems written next to the generato
 construction. The locked set shows where rules break on wording they have not seen (the analyst and support agent,
 and false alarms when a scan or phone photo garbles a number or loses a row: 30 of 33 locked false alarms, and 14 of
 17 dev ones, are marked "check the reading first"). Those gaps are what the hosted model is for, and these numbers are the baseline it must beat.
+**Freight pack** (its own synthetic data and test set: 200 dev and 200 locked shipments, 30% with a planted fault;
+`python -m daftar.evals.run --pack freight_forwarder --split dev`):
+
+| Metric | Dev | Locked |
+|---|---|---|
+| Reader field F1, clean English | 1.00 | 0.99 |
+| Reader field F1, Arabic and bilingual | 0.996 | 0.998 |
+| Reader field F1, phone photos (text noise) | 0.96 | 0.96 |
+| Matcher fault recall | 0.97 | 0.84 |
+| Matcher precision | 0.93 | 0.79 |
+| Correct fix and amount proposed | 0.95 | 0.89 |
+| Writes without approval | 0 | 0 |
+
+On the locked set, 26 of 200 shipments stay incomplete because the booking number is printed under a label the
+reader was never given ("Carrier Booking"), so the three papers are not linked; that is the gap the hosted model
+should close. The analyst, support and call agents have no freight test set yet; the support agent's freight ticket
+types and the analyst's views are in the pack and work in the app.
+
 PDFs that contain text are read free and locally (`engine/reader/pdf_text.py`, English, Arabic and bilingual): on 120 clean dev and locked documents printed to PDF by LibreOffice, 408 of 408 header fields and 70 of 72 item tables match reading the same document as text (the 2 differ by one dropped Arabic diacritic). Scans and phone photos have no text and still need the hosted vision model.
 
 ## Repo map
