@@ -248,3 +248,23 @@ def test_a_fix_says_what_it_does_not_only_what_is_wrong(ws, generated):
         if p["action_id"] in lead:
             en, ar = lead[p["action_id"]]
             assert en.lower() in p["reason_en"].lower() and ar in p["reason_ar"], (p["action_id"], p["reason_en"], p["reason_ar"])
+
+
+# ---------------- 6. One number per thing: near-expiry stock and documents read ----------------
+def test_near_expiry_stock_has_one_total_everywhere(demo):
+    c, ws = demo
+    kpi = next(k for k in c.get(f"/api/workspaces/{ws}/kpis").json() if k["id"] == "near_expiry_value_aed")
+    s = c.get(f"/api/workspaces/{ws}/stock/summary?months=6").json()
+    rows = c.get(f"/api/workspaces/{ws}/stock?months=6").json()
+    assert abs(float(kpi["value"]) - s["expiring"]["value_aed"]) < 0.01
+    assert s["expiring"]["batches"] == sum(not r["expired"] for r in rows)
+    assert s["expired"]["batches"] == sum(r["expired"] for r in rows)
+
+
+def test_files_that_were_not_recognised_are_not_counted_as_read(demo):
+    c, ws = demo
+    H = {"X-User-Id": f"{ws}:clerk"}
+    c.post(f"/api/workspaces/{ws}/documents", headers=H, json={"filename": "holiday.txt", "text": "We are closed on Friday."})
+    ctl = c.get(f"/api/workspaces/{ws}/control").json()
+    docs = c.get(f"/api/workspaces/{ws}/documents?limit=1000").json()
+    assert ctl["documents_read"] == sum(d["state"] != "failed" for d in docs) < ctl["documents"]

@@ -381,7 +381,19 @@ def stock(ws_id: str, months: float = 6):
         rows = conn.execute(dbm.text("SELECT gtin, product_name_en, product_name_ar, batch, expiry, qty_on_hand, value_aed, months_to_expiry "
                                      "FROM v_near_expiry_stock WHERE workspace_id = :ws AND months_to_expiry < :m ORDER BY months_to_expiry LIMIT 300"),
                             {"ws": ws_id, "m": months}).mappings()
-        return [dict(r) for r in rows]
+        # expired batches are listed too, but marked, so a total of "expires within N months" never adds stock that already expired
+        return [{**dict(r), "expired": (r["months_to_expiry"] or 0) < 0} for r in rows]
+
+
+@app.get("/api/workspaces/{ws_id}/stock/summary")
+def stock_summary(ws_id: str, months: float = 6):
+    """The same two numbers everywhere: stock that expires within N months (as Today and Ask Daftar count it) and stock already expired."""
+    with tx() as conn:
+        q = ("SELECT COUNT(*) AS batches, ROUND(COALESCE(SUM(value_aed), 0), 2) AS value_aed FROM v_near_expiry_stock "
+             "WHERE workspace_id = :ws AND months_to_expiry >= :lo AND months_to_expiry < :hi")
+        near = conn.execute(dbm.text(q), {"ws": ws_id, "lo": 0, "hi": months}).mappings().first()
+        gone = conn.execute(dbm.text(q), {"ws": ws_id, "lo": -10_000, "hi": 0}).mappings().first()
+        return {"months": months, "expiring": dict(near), "expired": dict(gone)}
 
 
 @app.get("/api/workspaces/{ws_id}/audit")
@@ -404,6 +416,8 @@ def control(ws_id: str):
     with tx() as conn:
         c = dbm
         n_docs = conn.execute(select(func.count()).select_from(c.documents).where(c.documents.c.workspace_id == ws_id)).scalar()
+        n_read = conn.execute(select(func.count()).select_from(c.documents).where(and_(c.documents.c.workspace_id == ws_id,
+                                                                                      c.documents.c.state != "failed"))).scalar()
         states = dict(conn.execute(select(c.match_sets.c.state, func.count()).where(c.match_sets.c.workspace_id == ws_id)
                                    .group_by(c.match_sets.c.state)).all())
         done = sum(v for k, v in states.items() if k != "linked")
@@ -423,7 +437,7 @@ def control(ws_id: str):
         cards = sorted((EVALS_DIR / "results").glob("*_dev.json"))
         score = json.loads(cards[-1].read_text())["headline"] if cards else None
         locked = sorted((EVALS_DIR / "results").glob("*_locked.json"))
-        return {"documents": n_docs, "sets_by_state": states, "auto_match_rate": round(auto / done, 3) if done else None,
+        return {"documents": n_docs, "documents_read": n_read, "documents_not_recognised": n_docs - n_read, "sets_by_state": states, "auto_match_rate": round(auto / done, 3) if done else None,
                 "open_exceptions_by_check": by_check, "pending_approvals": pend, "writes": writes,
                 "model_calls": [{"task": r[0], "tier": r[1], "calls": r[2], "est_cost_usd": round(r[3] or 0, 5)} for r in calls],
                 "est_model_cost_usd": round(est, 4), "est_cost_per_document_usd": round(est / n_docs, 5) if n_docs else None,
