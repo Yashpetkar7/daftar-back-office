@@ -454,3 +454,9 @@ def control(ws_id: str):
                 "est_model_cost_usd": round(est, 4), "est_cost_per_document_usd": round(est / n_docs, 5) if n_docs else None,
                 "actual_cost_usd": 0.0, "latest_dev_scorecard": score,
                 "latest_locked_scorecard": json.loads(locked[-1].read_text())["headline"] if locked else None}
+
+
+# ---------------- feature routes kept in their own files ----------------
+from daftar.api.routes_einvoice import router as _einvoice_router  # noqa: E402
+
+app.include_router(_einvoice_router)

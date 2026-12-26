@@ -136,6 +136,8 @@ def seed_demo(conn: Connection, ws_id: str, generated: Path = GENERATED, with_hi
         if drows:
             conn.execute(insert(disputes), drows)
         n_hist = len(rows)
+    from daftar.services_einvoice import seed_demo_einvoice  # kept in its own module
+    seed_demo_einvoice(conn, ws_id, m)
     log(conn, ws_id, "system", "demo_seeded", "workspace", ws_id, {"customers": len(m["customers"]), "history": n_hist})
     return {"customers": len(m["customers"]), "products": len(m["products"]), "batches": len(m["batches"]), "history_invoices": n_hist}
 

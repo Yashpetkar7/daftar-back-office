@@ -320,6 +320,33 @@
       "title": "DocumentType",
       "type": "object"
     },
+    "EInvoice": {
+      "additionalProperties": false,
+      "description": "Which document is the tax invoice for the UAE e-invoice readiness check, and the pack's usual unit code.",
+      "properties": {
+        "document": {
+          "title": "Document",
+          "type": "string"
+        },
+        "unit_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit Code"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "title": "EInvoice",
+      "type": "object"
+    },
     "EntitySpec": {
       "additionalProperties": false,
       "properties": {
@@ -869,6 +896,17 @@
       "default": {
         "targets": {}
       }
+    },
+    "einvoice": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EInvoice"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

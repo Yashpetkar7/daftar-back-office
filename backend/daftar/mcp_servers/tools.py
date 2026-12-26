@@ -260,12 +260,15 @@ def draft_reply(conn, ws, args):
     return {"draft_id": mid, "status": "draft"}
 
 
-@tool("einvoice.validate_pint_ae", False, "Mock check that an invoice has the fields a UAE e-invoice needs.")
+@tool("einvoice.validate_pint_ae", False, "Readiness check of an invoice against the Ministry of Finance mandatory fields "
+                                         "(not the official validator).")
 def validate_pint_ae(conn, ws, args):
-    need = ["invoice_number", "invoice_date", "seller_trn", "buyer_trn", "subtotal", "vat_total", "total_with_vat"]
-    f = args.get("fields", {})
-    missing = [k for k in need if not f.get(k)]
-    return {"valid": not missing, "missing": missing, "note": "mock check, not the official PINT-AE validator"}
+    from daftar.engine.einvoice.readiness import check
+    from daftar.services_einvoice import get_profile
+    r = check({"fields": args.get("fields", {}), "lines": args.get("lines", [])}, get_profile(conn, ws)["saved"], args.get("buyer"),
+              {"default": args.get("unit_code")})
+    missing = [f["name_en"] for f in r["fields"] if f["status"] in ("missing", "wrong")]
+    return {"valid": r["ready"], "missing": missing, "counts": r["counts"], "note": r["disclaimer"]["en"]}
 
 
 @tool("einvoice.submit", True, "Mock submit to an e-invoicing provider. Needs an approved proposal.")

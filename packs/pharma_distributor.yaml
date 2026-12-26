@@ -277,6 +277,7 @@ ui:
     - {id: tickets, label: {en: Pharmacy tickets, ar: تذاكر الصيدليات}, icon: ticket}
     - {id: calls, label: {en: Sales calls, ar: مكالمات المبيعات}, icon: phone}
     - {id: stock, label: {en: Near-expiry stock, ar: صلاحية المخزون}, icon: clock}
+    - {id: einvoice, label: {en: E-invoice readiness, ar: جاهزية الفوترة الإلكترونية}, icon: filecheck}
     - {id: control, label: {en: Control room, ar: غرفة التحكم}, icon: gauge}
     - {id: audit, label: {en: Audit log, ar: سجل التدقيق}, icon: list}
 
@@ -294,3 +295,7 @@ evals:
     analyst_refusals: 1.0
     support_accuracy: 0.80
     calls_line_accuracy: 0.90
+
+einvoice:
+  document: tax_invoice
+  unit_code: BX

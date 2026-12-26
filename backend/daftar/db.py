@@ -29,6 +29,11 @@ users = Table("users", metadata, _id(), Column("workspace_id", String, ForeignKe
 customers = Table("customers", metadata, Column("workspace_id", String, primary_key=True), Column("id", String, primary_key=True),
                   Column("name_en", String), Column("name_ar", String), Column("trn", String), Column("emirate", String),
                   Column("type", String), Column("credit_terms_days", Integer))
+einvoice_profiles = Table("einvoice_profiles", metadata, Column("workspace_id", String, primary_key=True),
+                          Column("profile_json", Text, nullable=False), Column("updated_by", String), Column("updated_at", String))
+customer_addresses = Table("customer_addresses", metadata, Column("workspace_id", String, primary_key=True),
+                           Column("customer_id", String, primary_key=True), Column("address_line", String), Column("city", String),
+                           Column("electronic_address", String))
 products = Table("products", metadata, Column("workspace_id", String, primary_key=True), Column("gtin", String, primary_key=True),
                  Column("name_en", String), Column("name_ar", String), Column("pack_size", Integer), Column("unit", String),
                  Column("price_aed", String), Column("vat_rate", Float), Column("strips_per_box", Integer), Column("category", String))

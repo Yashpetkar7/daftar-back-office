@@ -179,6 +179,12 @@ class Evals(Strict):
     targets: dict[str, float] = {}
 
 
+class EInvoice(Strict):
+    """Which document is the tax invoice for the UAE e-invoice readiness check, and the pack's usual unit code."""
+    document: str
+    unit_code: str | None = None  # UN/ECE Recommendation 20 code, e.g. BX for box; a person confirms it
+
+
 class Pack(Strict):
     meta: Meta
     onboarding: list[OnboardingQuestion]
@@ -192,6 +198,7 @@ class Pack(Strict):
     analytics: Analytics
     ui: UI
     evals: Evals = Evals()
+    einvoice: EInvoice | None = None
 
     # ---------- helpers ----------
     def action(self, action_id: str) -> Action:
@@ -230,6 +237,8 @@ class Pack(Strict):
     def _cross_refs(self) -> "Pack":
         errs: list[str] = []
         m = self.matching
+        if self.einvoice and self.einvoice.document not in self.documents:
+            errs.append(f"einvoice.document: unknown document type {self.einvoice.document!r}")
         for alias, doc in m.aliases.items():
             if doc not in self.documents:
                 errs.append(f"matching.aliases.{alias}: unknown document type {doc!r}")
