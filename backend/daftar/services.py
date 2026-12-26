@@ -114,6 +114,8 @@ def seed_demo(conn: Connection, ws_id: str, generated: Path = GENERATED, with_hi
         hist = json.loads((generated / "history.json").read_text(encoding="utf-8"))
         seller = m["seller"]["trn"]
         conn.execute(delete(invoices).where(and_(invoices.c.workspace_id == ws_id, invoices.c.source == "history")))
+        conn.execute(delete(disputes).where(and_(disputes.c.workspace_id == ws_id, disputes.c.set_id.is_(None),
+                                                 disputes.c.ticket_id.is_(None), disputes.c.id.like(f"D-{ws_id}-%"))))
         rows, drows = [], []
         for h in hist:
             paid = money(h["paid_amount"])
@@ -126,7 +128,7 @@ def seed_demo(conn: Connection, ws_id: str, generated: Path = GENERATED, with_hi
                 amt = sum((Decimal(f.get("amount", "0")) for f in h["expected_fixes"]), Decimal("0"))
                 if amt <= 0:
                     amt = money(h["total"])
-                drows.append({"id": "D-" + h["invoice_number"], "workspace_id": ws_id, "invoice_number": h["invoice_number"],
+                drows.append({"id": f"D-{ws_id}-{h['invoice_number']}", "workspace_id": ws_id, "invoice_number": h["invoice_number"],
                               "customer_id": h["customer_id"], "reason": h["faults"][0], "disputed_aed": str(money(amt)),
                               "opened_date": (parse_iso(h["invoice_date"]) + timedelta(days=7)).isoformat(), "status": "open",
                               "set_id": None, "ticket_id": None})
