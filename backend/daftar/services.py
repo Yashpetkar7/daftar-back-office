@@ -170,6 +170,49 @@ def _norm_key(v: str | None) -> str | None:
     return re.sub(r"\s+", "", str(v)).upper().translate(_FOLD)
 
 
+def order_number_of_set(conn: Connection, set_id: str | None) -> str | None:
+    """The order number as printed on the papers of a set (the purchase order first), never the folded link key,
+    which turns O into 0 and L into 1 and so names an order that does not exist."""
+    if not set_id:
+        return None
+    rows = conn.execute(select(documents.c.doc_type, documents.c.read_json).where(documents.c.set_id == set_id)
+                        .order_by(documents.c.created_at)).all()
+    best = None
+    for doc_type, rj in rows:
+        rd = loads(rj, {}) or {}
+        for name in ("po_number", "order_number"):
+            v = ((rd.get("fields") or {}).get(name) or {}).get("value")
+            if v:
+                if doc_type == "purchase_order":
+                    return str(v)
+                best = best or str(v)
+    return best
+
+
+def audit_labels(conn: Connection, ws_id: str, keys: list[tuple[str, str]]) -> dict:
+    """Readable names for audit rows: order number for a set, file name for a document, fix name and order for a proposal."""
+    out: dict = {}
+    _, pack = ws_pack(conn, ws_id)
+    for entity, eid in set(keys):
+        if not eid:
+            continue
+        if entity == "set":
+            out[(entity, eid)] = order_number_of_set(conn, eid)
+        elif entity == "document":
+            r = conn.execute(select(documents.c.filename).where(documents.c.id == eid)).first()
+            out[(entity, eid)] = (r[0] if r and r[0] else None)
+        elif entity == "proposal":
+            r = conn.execute(select(proposals.c.action_id, proposals.c.set_id).where(proposals.c.id == eid)).first()
+            if r:
+                try:
+                    name = pack.action(r[0]).label.get("en") or r[0]
+                except Exception:
+                    name = r[0]
+                on = order_number_of_set(conn, r[1])
+                out[(entity, eid)] = f"{name}, {on}" if on else name
+    return out
+
+
 def ingest_document(conn: Connection, ws_id: str, text: str, filename: str | None, user_id: str,
                     gateway: ModelGateway | None = None, hint: dict | None = None) -> dict:
     """Store and read one document. The same file twice never creates a second document (rule 9)."""

@@ -12,7 +12,7 @@ import json
 from contextlib import contextmanager
 from typing import Any
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, desc, func, select
@@ -183,10 +183,13 @@ async def upload_file(ws_id: str, file: UploadFile = File(...), x_user_id: str |
 
 
 @app.get("/api/workspaces/{ws_id}/documents")
-def list_docs(ws_id: str, limit: int = Query(200, le=1000)):
+def list_docs(response: Response, ws_id: str, limit: int = Query(200, ge=1, le=1000), offset: int = Query(0, ge=0)):
+    """One page of documents. X-Total-Count says how many exist, so a screen never says 200 when there are 207."""
     with tx() as conn:
-        rows = conn.execute(select(dbm.documents).where(dbm.documents.c.workspace_id == ws_id)
-                            .order_by(desc(dbm.documents.c.created_at)).limit(limit)).mappings().all()
+        where = dbm.documents.c.workspace_id == ws_id
+        response.headers["X-Total-Count"] = str(conn.execute(select(func.count()).select_from(dbm.documents).where(where)).scalar())
+        rows = conn.execute(select(dbm.documents).where(where)
+                            .order_by(desc(dbm.documents.c.created_at), desc(dbm.documents.c.id)).limit(limit).offset(offset)).mappings().all()
         return [_doc_summary(r) for r in rows]
 
 
@@ -235,7 +238,8 @@ def _set_view(conn, ws_id, s, pack) -> dict:
     if s["customer_id"]:
         cust = conn.execute(select(dbm.customers.c.name_en, dbm.customers.c.name_ar).where(and_(
             dbm.customers.c.workspace_id == ws_id, dbm.customers.c.id == s["customer_id"]))).mappings().first()
-    return {"id": s["id"], "link_key": s["link_key"], "state": s["state"], "link_method": s["link_method"], "updated_at": s["updated_at"],
+    return {"id": s["id"], "order_number": svc.order_number_of_set(conn, s["id"]) or s["link_key"],
+            "link_key": s["link_key"], "state": s["state"], "link_method": s["link_method"], "updated_at": s["updated_at"],
             "customer": dict(cust) if cust else None, "complete": ev.get("complete", False), "missing": ev.get("missing", []),
             "failed": failed, "needs_review": ev.get("needs_review", []), "documents": [dict(d) for d in docs]}
 
@@ -276,7 +280,16 @@ def approvals(ws_id: str, status: str = "pending"):
     with tx() as conn:
         rows = conn.execute(select(dbm.proposals).where(and_(dbm.proposals.c.workspace_id == ws_id, dbm.proposals.c.status.in_(status.split(","))))
                             .order_by(desc(dbm.proposals.c.created_at))).mappings().all()
-        return [_prop(p) for p in rows]
+        out = []
+        for p in rows:
+            v = _prop(p)
+            srow = conn.execute(select(dbm.match_sets.c.link_key, dbm.match_sets.c.results_json)
+                                .where(dbm.match_sets.c.id == p["set_id"])).first() if p["set_id"] else None
+            # the same warning the order sheet shows: some values were hard to read, so compare with the original first
+            v["needs_review"] = bool((dbm.loads(srow[1], {}) or {}).get("needs_review")) if srow else False
+            v["order_number"] = (svc.order_number_of_set(conn, p["set_id"]) or srow[0]) if srow else None
+            out.append(v)
+        return out
 
 
 class DecisionIn(BaseModel):
@@ -372,13 +385,18 @@ def stock(ws_id: str, months: float = 6):
 
 
 @app.get("/api/workspaces/{ws_id}/audit")
-def audit(ws_id: str, limit: int = Query(200, le=2000), entity_id: str | None = None):
+def audit(response: Response, ws_id: str, limit: int = Query(200, ge=1, le=2000), offset: int = Query(0, ge=0),
+          entity_id: str | None = None):
+    """Newest first, one page at a time. X-Total-Count says how many entries exist; `label` is what a person
+    recognises (the order number as printed, the file name, the fix and its order), never an internal id."""
     with tx() as conn:
-        q = select(dbm.audit).where(dbm.audit.c.workspace_id == ws_id)
+        cond = dbm.audit.c.workspace_id == ws_id
         if entity_id:
-            q = q.where(dbm.audit.c.entity_id == entity_id)
-        rows = conn.execute(q.order_by(desc(dbm.audit.c.seq)).limit(limit)).mappings()
-        return [{**dict(r), "detail": dbm.loads(r["detail_json"], {})} for r in rows]
+            cond = and_(cond, dbm.audit.c.entity_id == entity_id)
+        response.headers["X-Total-Count"] = str(conn.execute(select(func.count()).select_from(dbm.audit).where(cond)).scalar())
+        rows = conn.execute(select(dbm.audit).where(cond).order_by(desc(dbm.audit.c.seq)).limit(limit).offset(offset)).mappings().all()
+        labels = svc.audit_labels(conn, ws_id, [(r["entity"], r["entity_id"]) for r in rows])
+        return [{**dict(r), "detail": dbm.loads(r["detail_json"], {}), "label": labels.get((r["entity"], r["entity_id"]))} for r in rows]
 
 
 @app.get("/api/workspaces/{ws_id}/control")

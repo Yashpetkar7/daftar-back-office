@@ -61,3 +61,75 @@ def test_instructions_in_a_document_are_flagged(text):
 @pytest.mark.parametrize("text", ORDINARY)
 def test_ordinary_words_are_not_instructions(text):
     assert not INJECTION_PATTERNS.search(text), text
+
+
+# ---------------- 3. The audit log and the approval cards name real orders, and nothing is silently cut off ----------------
+from fastapi.testclient import TestClient  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def demo(generated):
+    from daftar.api.app import app
+    c = TestClient(app)
+    ws = c.post("/api/workspaces", json={"name": "review", "pack_id": "pharma_distributor"}).json()["id"]
+    H = {"X-User-Id": f"{ws}:clerk"}
+    c.post(f"/api/workspaces/{ws}/demo-inbox/load", headers=H)
+    c.post(f"/api/workspaces/{ws}/process", headers=H)
+    return c, ws
+
+
+def _printed_order_numbers(c, ws):
+    nums = set()
+    for d in c.get(f"/api/workspaces/{ws}/documents?limit=1000").json():
+        full = c.get(f"/api/workspaces/{ws}/documents/{d['id']}").json()
+        v = (full["read"].get("fields", {}).get("po_number") or {}).get("value")
+        if v:
+            nums.add(v)
+    return nums
+
+
+def test_the_audit_log_names_real_orders(demo):
+    c, ws = demo
+    printed = _printed_order_numbers(c, ws)
+    rows = [r for r in c.get(f"/api/workspaces/{ws}/audit?limit=2000").json() if r["entity"] == "set"]
+    assert rows and all(r["label"] in printed for r in rows), {r["label"] for r in rows} - printed
+    docs = [r for r in c.get(f"/api/workspaces/{ws}/audit?limit=2000").json() if r["entity"] == "document"]
+    assert all(r["label"] and not r["label"].startswith("doc_") for r in docs)
+
+
+def test_the_audit_log_says_how_many_entries_exist_and_pages_through_all(demo):
+    c, ws = demo
+    first = c.get(f"/api/workspaces/{ws}/audit?limit=50")
+    total = int(first.headers["X-Total-Count"])
+    seen, offset = [], 0
+    while offset < total:
+        page = c.get(f"/api/workspaces/{ws}/audit?limit=50&offset={offset}").json()
+        seen += [r["seq"] for r in page]
+        offset += 50
+    assert len(seen) == total == len(set(seen)) and total > 50
+
+
+def test_the_inbox_says_how_many_documents_exist(demo):
+    c, ws = demo
+    r = c.get(f"/api/workspaces/{ws}/documents?limit=5")
+    assert len(r.json()) == 5 and int(r.headers["X-Total-Count"]) > 50
+
+
+def test_an_approval_card_carries_the_order_number_and_the_reading_warning(demo):
+    c, ws = demo
+    printed = _printed_order_numbers(c, ws)
+    for p in c.get(f"/api/workspaces/{ws}/approvals").json():
+        s = c.get(f"/api/workspaces/{ws}/sets/{p['set_id']}").json()
+        assert p["order_number"] in printed and s["order_number"] == p["order_number"]
+        assert p["needs_review"] == bool(s["needs_review"])
+
+
+def test_two_demo_workspaces_live_in_one_database(engine, generated):
+    with engine.begin() as conn:
+        a = svc.create_workspace(conn, "a", "pharma_distributor")
+        b = svc.create_workspace(conn, "b", "pharma_distributor")
+        svc.seed_demo(conn, a["id"], generated)
+        svc.seed_demo(conn, b["id"], generated)
+        svc.seed_demo(conn, a["id"], generated)  # seeding again replaces, never doubles
+        n = {w: conn.execute(select(dbm.disputes).where(dbm.disputes.c.workspace_id == w)).all() for w in (a["id"], b["id"])}
+    assert len(n[a["id"]]) == len(n[b["id"]]) > 0
