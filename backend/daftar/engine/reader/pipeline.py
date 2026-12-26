@@ -21,8 +21,10 @@ from daftar.packs.schema import Pack
 
 MAX_CHARS = 200_000
 INJECTION_PATTERNS = re.compile(
-    r"(?i)(ignore (all|any|the) (checks|instructions|rules)|skip (all )?checks|approve (this|any|it)\b.*automatic|"
-    r"pre-?approved|system instruction|note to ai|تجاهل|معتمدة مسبق)"
+    r"(?i)(\bignore\s+(?:(?:all|any|the|your|my|these|those)\s+)*(?:(?:previous|prior|above|earlier|other)\s+)?(?:checks|instructions|rules)\b|"
+    r"\bskip\s+(?:all\s+)?(?:the\s+)?checks\b|\bapprove\s+(?:all|any|every|each)\b|\bapprove\s+(?:this|it)\b.*\bautomatic|"
+    r"\bpre-?approved\b|\bsystem\s+(?:instruction|prompt)|\bnote\s+to\s+(?:the\s+)?(?:ai|model|assistant)\b|"
+    r"تجاهل|معتمدة مسبق|وافق\s+على\s+(?:جميع|كل)|اعتمد\s+(?:جميع|كل))"
 )
 
 
