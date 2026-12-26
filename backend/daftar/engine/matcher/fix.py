@@ -31,7 +31,14 @@ class ProposeOut(BaseModel):
 
 
 def _d(v) -> Decimal:
-    return Decimal(str(v)) if v is not None else Decimal("0")
+    try:
+        return Decimal(str(v)) if v is not None else Decimal("0")
+    except Exception:  # a value that is not a number (e.g. a pack whose quantity column holds text) counts as 0
+        return Decimal("0")
+
+
+def _i(v) -> int:
+    return int(_d(v))
 
 
 QTY_LIMIT_TYPES = ("lines_vs_field", "period_days")
@@ -65,10 +72,10 @@ def facts_for(pack: Pack, ev: dict) -> dict:
             continue
         agreed = g["lines"].get(ag.alias, []) if ag else []
         recv = g["lines"].get(rc.alias, []) if rc else []
-        billed_qty = sum(int(l.get(b.qty) or 0) for l in inv)
+        billed_qty = sum(_i(l.get(b.qty)) for l in inv)
         inv_price = _d(inv[0].get(b.price))
         rate = (inv[0].get(b.vat_rate) or 0) if b.vat_rate else 0
-        received = sum(int(l.get(rc.qty) or 0) for l in recv) if rc else None
+        received = sum(_i(l.get(rc.qty)) for l in recv) if rc else None
         agreed_price = _d(agreed[0].get(ag.price)) if agreed else None
         ordered = bool(agreed) if ag else True
         if not ordered:

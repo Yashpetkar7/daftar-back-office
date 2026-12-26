@@ -293,6 +293,7 @@ ui:
     - {id: stock, label: {en: Near-expiry stock, ar: صلاحية المخزون}, icon: clock}
     - {id: einvoice, label: {en: E-invoice readiness, ar: جاهزية الفوترة الإلكترونية}, icon: filecheck}
     - {id: learning, label: {en: What Daftar learned, ar: ما تعلّمه دفتر}, icon: sparkles}
+    - {id: packbuilder, label: {en: Build a pack, ar: ابنِ حزمة}, icon: wand}
     - {id: control, label: {en: Control room, ar: غرفة التحكم}, icon: gauge}
     - {id: audit, label: {en: Audit log, ar: سجل التدقيق}, icon: list}
 

@@ -34,10 +34,13 @@ from daftar.packs.schema import Pack
 GENERATED = DATA_DIR / "generated"
 
 
-def generated_dir(pack_id: str) -> Path:
-    """Synthetic data for a pack: the first pack's data sits in data/generated, every other pack's in a folder of its own."""
+def generated_dir(pack_id: str) -> Path | None:
+    """Synthetic data for a pack: the first pack's data sits in data/generated, every other pack's in a folder of its own.
+    A pack drafted from a business's own papers has no synthetic data: None."""
     own = GENERATED / pack_id
-    return own if (own / "master.json").exists() else GENERATED
+    if (own / "master.json").exists():
+        return own
+    return GENERATED if pack_id == "pharma_distributor" else None
 DEMO_USERS = [  # (id suffix, name, role)
     ("owner", "Layla (owner)", "owner"),
     ("clerk", "Sara (AR clerk)", "clerk"),
@@ -90,7 +93,7 @@ def switch_pack(conn: Connection, ws_id: str, pack_id: str, actor: str, answers:
             conn.execute(insert(users).values(id=f"{ws_id}:{suffix}", workspace_id=ws_id, name=uname, role=role))
     log(conn, ws_id, actor, "pack_switched", "workspace", ws_id, {"from": w["pack_id"], "to": pack_id, "demo_data": seed},
         pack_version=pack.meta.version)
-    if seed:  # a demo switch also loads the new pack's own synthetic clients, history and charge codes
+    if seed and generated_dir(pack_id) is not None:  # a demo switch also loads the new pack's own synthetic data
         seed_demo(conn, ws_id, generated_dir(pack_id))
     return get_workspace(conn, ws_id)
 
@@ -111,6 +114,9 @@ def seed_demo(conn: Connection, ws_id: str, generated: Path | None = None, with_
     """Load synthetic master data (and invoice history for the analyst) into a workspace."""
     if generated is None:
         generated = generated_dir(get_workspace(conn, ws_id)["pack_id"])
+    if generated is None:
+        log(conn, ws_id, "system", "demo_seeded", "workspace", ws_id, {"note": "this pack has no demo data"})
+        return {"customers": 0, "products": 0, "batches": 0, "history_invoices": 0}
     m = json.loads((generated / "master.json").read_text(encoding="utf-8"))
     conn.execute(delete(customers).where(customers.c.workspace_id == ws_id))
     conn.execute(delete(products).where(products.c.workspace_id == ws_id))

@@ -71,6 +71,10 @@ learned_rules = Table("learned_rules", metadata, _id(), Column("workspace_id", S
                       Column("why_ar", Text), Column("test_json", Text), Column("state", String, nullable=False),
                       Column("created_at", String), Column("decided_by", String), Column("decided_at", String),
                       Column("decision_note", String))
+pack_drafts = Table("pack_drafts", metadata, _id(), Column("workspace_id", String, nullable=False), Column("pack_id", String, nullable=False),
+                    Column("business_name", String), Column("yaml", Text, nullable=False), Column("report_json", Text),
+                    Column("samples_json", Text), Column("state", String, nullable=False), Column("created_by", String),
+                    Column("created_at", String), Column("saved_by", String), Column("saved_at", String))
 tickets = Table("tickets", metadata, _id(), Column("workspace_id", String, nullable=False), Column("customer_id", String),
                 Column("text", Text), Column("language", String), Column("ticket_type", String), Column("invoice_number", String),
                 Column("status", String), Column("resolution_json", Text), Column("created_at", String))

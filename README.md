@@ -77,6 +77,18 @@ workspace's own past decisions (rejections that would not come up again, approve
 It goes live only when an owner or approver approves it, applies to that workspace only, and can be taken back.
 Code: `backend/daftar/engine/learning/rules.py`, `backend/daftar/services_learning.py`.
 
+## Build your own pack
+
+On the **Build a pack** screen, a business uploads up to 8 of its own papers (text or text PDFs) and Daftar drafts a
+pack: the kinds of paper, every field with a guessed type, the field that links the papers of one deal, the column
+that identifies a line, which paper is billed, agreed and received, and the checks those roles allow (charged line
+agreed, price, quantity, totals, duplicates, TRN format). The report lists every guess to confirm, the schema check,
+and a dry run that reads the same papers with the new pack and runs its checks on them (three pharma papers read
+19 of 19 fields; three freight papers flag the charge that was never booked). The pack text can be edited and checked
+again; only the owner can save a draft that passes, and it then appears at sign-up and in the pack switch. A free
+rule-based stand-in drafts today; the hosted model answers the same `draft_pack` task later. Code:
+`backend/daftar/engine/packgen/draft.py`, `backend/daftar/services_packgen.py`.
+
 ## UAE e-invoice readiness
 
 The E-invoice readiness screen checks every tax invoice against the 41 mandatory fields of the Ministry of Finance's

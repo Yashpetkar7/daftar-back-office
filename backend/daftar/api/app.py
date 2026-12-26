@@ -238,15 +238,17 @@ def process(ws_id: str, x_user_id: str | None = Header(None)):
 @app.get("/api/workspaces/{ws_id}/demo-inbox")
 def demo_inbox(ws_id: str):
     with tx() as conn:
-        d = svc.generated_dir(svc.get_workspace(conn, ws_id)["pack_id"]) / "demo_inbox"
-    return sorted(p.name for p in d.glob("*.txt")) if d.exists() else []
+        g = svc.generated_dir(svc.get_workspace(conn, ws_id)["pack_id"])
+    d = g / "demo_inbox" if g else None
+    return sorted(p.name for p in d.glob("*.txt")) if d and d.exists() else []
 
 
 @app.post("/api/workspaces/{ws_id}/demo-inbox/load")
 def demo_inbox_load(ws_id: str, x_user_id: str | None = Header(None), only: str | None = None):
     with tx() as conn:
-        d = svc.generated_dir(svc.get_workspace(conn, ws_id)["pack_id"]) / "demo_inbox"
-    files = sorted(d.glob("*.txt")) if d.exists() else []
+        g = svc.generated_dir(svc.get_workspace(conn, ws_id)["pack_id"])
+    d = g / "demo_inbox" if g else None
+    files = sorted(d.glob("*.txt")) if d and d.exists() else []
     if only:
         files = [f for f in files if f.name == only]
     with tx() as conn:
@@ -480,3 +482,6 @@ app.include_router(_einvoice_router)
 from daftar.api.routes_learning import router as _learning_router  # noqa: E402
 
 app.include_router(_learning_router)
+from daftar.api.routes_packgen import router as _packgen_router  # noqa: E402
+
+app.include_router(_packgen_router)

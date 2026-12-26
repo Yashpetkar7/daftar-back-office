@@ -50,8 +50,8 @@ def test_on_dev_set(pack_id: str, settings_patch: dict, limit: int | None = 120)
     """The matcher eval on the dev test set, without and with the rule. Same documents, same reader."""
     from daftar.evals import matcher_eval
     g = generated_dir(pack_id)
-    sets = g / "dev" / "sets.jsonl"
-    if not sets.exists():
+    sets = g / "dev" / "sets.jsonl" if g else None
+    if sets is None or not sets.exists():
         return {"available": False}
     key = (pack_id, str(sets), limit)
     if key not in _BASELINE:

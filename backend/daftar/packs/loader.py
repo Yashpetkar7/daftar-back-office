@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -14,7 +15,7 @@ from typing import Any
 import yaml
 from pydantic import ValidationError
 
-from daftar.config import PACKS_DIR
+from daftar.config import CUSTOM_PACKS_DIR, PACKS_DIR
 from daftar.packs.schema import Pack
 
 
@@ -45,8 +46,9 @@ def _load_cached(path: str, mtime: float) -> Pack:
 
 
 def pack_files(packs_dir: Path | None = None) -> list[Path]:
-    d = packs_dir or PACKS_DIR
-    return sorted(p for p in d.glob("*.yaml") if not p.name.startswith("_"))
+    """The shipped packs, plus (unless a folder is named) the packs owners saved from the pack builder."""
+    dirs = [packs_dir] if packs_dir else [PACKS_DIR, CUSTOM_PACKS_DIR]
+    return sorted(p for d in dirs if d.exists() for p in d.glob("*.yaml") if not p.name.startswith("_"))
 
 
 def available_packs(packs_dir: Path | None = None) -> dict[str, Pack]:
@@ -59,7 +61,22 @@ def available_packs(packs_dir: Path | None = None) -> dict[str, Pack]:
     return out
 
 
+_TRYING: dict[str, Pack] = {}  # a drafted pack being tried on its sample papers (never listed, never saved)
+
+
+@contextmanager
+def trying_pack(pack: Pack):
+    """Make a pack that is not saved yet readable by id for the length of a dry run."""
+    _TRYING[pack.meta.id] = pack
+    try:
+        yield pack
+    finally:
+        _TRYING.pop(pack.meta.id, None)
+
+
 def get_pack(pack_id: str, packs_dir: Path | None = None) -> Pack:
+    if pack_id in _TRYING and packs_dir is None:
+        return _TRYING[pack_id]
     packs = available_packs(packs_dir)
     if pack_id not in packs:
         raise PackError(f"unknown pack {pack_id!r}; available: {sorted(packs)}")

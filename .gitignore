@@ -17,6 +17,7 @@ data/daftar.db
 data/*.db
 data/generated/
 data/uploads/
+data/packs/
 # node
 web/node_modules/
 web/.next/
