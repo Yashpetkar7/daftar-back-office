@@ -16,6 +16,9 @@ it is the practical version of one. Run them with `make check`.
 | 8 | Loading a pack either passes the schema or fails loudly; no partial pack is ever active. | `packs/loader.py`, `packs/schema.py` cross-reference validator | `test_packs.py`: 9 targeted breakages + 150 random section replacements |
 | 9 | The same document uploaded twice never creates two documents or two invoices. | `services.ingest_document` (sha256), check `not_duplicate` | `test_approvals.py: test_same_file_twice_is_one_document`; duplicate-invoice faults in the matcher eval |
 | 10 | Every state change writes exactly one audit entry, in the same transaction; illegal moves are refused. | `engine/audit.py: transition` | `test_approvals.py`: audit chains of a full demo run; 100 random move sequences |
+| 11 | A question that names one customer is answered for that customer or refused; it never gets the total of all customers, whatever punctuation ends it. | `engine/analyst/agent.py: resolve_facts`, refusal in `ask` before any model call | `test_review_fixes.py`: 3 names × 7 endings in both languages, 5 unknown names, 4 questions about all customers |
+| 12 | A fix a person rejected is not proposed again for the same order, invoice and amount; their reason stays in the audit log. | `services.evaluate_set` | `test_review_fixes.py: test_a_rejected_fix_is_not_proposed_again...` |
+| 13 | What a screen is told names real things: the order number as printed, the file name; lists say their total. | `services.order_number_of_set`, `audit_labels`, `X-Total-Count` on audit and documents | `test_review_fixes.py`: every audit and approval order number appears on a paper; paging reaches every entry |
 
 Also enforced (not numbered): documents are data, never instructions (prompt-injection cases are flagged and change nothing);
 mail is draft-only; personal data is masked in tool-call audit entries; local model endpoints (Ollama etc.) are refused by the model gateway.
