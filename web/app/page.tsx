@@ -37,14 +37,15 @@ export default function SignUp() {
     if (!nameEdited) setName(`Demo ${t(pack.name, "en")}`);  // until a person types a name, it follows the business picked
   }, [pack]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function create() {
-    if (!pack) return;
+  async function create(start?: { packId: string; section: string; name: string }) {
+    const use = start ? packs?.find((p) => p.id === start.packId) : pack;
+    if (!use) return;
     setBusy(true);
     try {
-      const w = await api<Workspace>("/api/workspaces", { body: { name, pack_id: pack.id, answers, seed_demo: true } });
+      const w = await api<Workspace>("/api/workspaces", { body: { name: start ? start.name : name, pack_id: use.id, answers: start ? {} : answers, seed_demo: true } });
       const r = [{ id: w.id, name: w.name }, ...recent.filter((x) => x.id !== w.id)].slice(0, 5);
       localStorage.setItem("daftar:recent", JSON.stringify(r));
-      router.push(`/w/${w.id}/home`);
+      router.push(`/w/${w.id}/${start ? start.section : "home"}`);
     } catch (e: any) { toast(e.message, "danger"); setBusy(false); }
   }
 
@@ -109,13 +110,17 @@ export default function SignUp() {
                 <button role="radio" aria-checked={packId === "other"} onClick={() => setPackId("other")}
                   className={cx("press flex w-full items-center gap-3 rounded-lg border border-dashed p-4 text-start", packId === "other" ? "border-accent" : "border-border")}>
                   <span className="grid size-10 place-items-center rounded-md bg-surface-2 text-muted"><FlaskConical className="size-5" /></span>
-                  <span className="flex-1"><span className="font-medium">Other</span><span className="block text-[13px] text-muted">Tell us your trade and we will add a pack for it.</span></span>
+                  <span className="flex-1"><span className="font-medium">Other</span><span className="block text-[13px] text-muted">Draft a pack for your trade from a few of your own papers.</span></span>
                 </button>
-                {packId === "other" && <Input placeholder="e.g. building materials supplier" value={other} onChange={(e) => setOther(e.target.value)} />}
+                {packId === "other" && <>
+                  <Input aria-label="Your trade" placeholder="e.g. building materials supplier" value={other} onChange={(e) => setOther(e.target.value)} />
+                  <p className="text-[12px] text-muted">Daftar opens a workspace with the {packs?.[0] ? t(packs[0].name, "en").toLowerCase() : "first"} pack and takes you to Build a pack,
+                    where you upload a few sample papers and Daftar drafts a pack for your trade. Only the owner can save it.</p></>}
               </div>
               <Button variant="primary" className="w-full" disabled={!name.trim() || (packId === "other" && !other.trim())}
-                onClick={() => (packId === "other" ? toast(`Thanks. "${other}" is on the waitlist (kept in this browser only).`, "success") : setStep(2))}
-                icon={<ArrowRight className="size-4 rtl:rotate-180" />}>{packId === "other" ? "Join the waitlist" : "Continue"}</Button>
+                loading={busy && packId === "other"}
+                onClick={() => (packId === "other" ? (packs?.[0] && create({ packId: packs[0].id, section: "packbuilder", name: `${other.trim()} (draft pack)` })) : setStep(2))}
+                icon={<ArrowRight className="size-4 rtl:rotate-180" />}>{packId === "other" ? "Build a pack for my trade" : "Continue"}</Button>
             </div>
           )}
 
@@ -152,7 +157,7 @@ export default function SignUp() {
               <p className="rounded-md bg-surface-2 p-3 text-[13px] text-muted">{pack?.demo_note?.en || "Your workspace starts with synthetic demo data. Nothing real."}</p>
               <div className="flex gap-2">
                 <Button onClick={() => setStep(1)} icon={<ArrowLeft className="size-4 rtl:rotate-180" />}>Back</Button>
-                <Button variant="primary" className="flex-1" loading={busy} onClick={create}>Create workspace</Button>
+                <Button variant="primary" className="flex-1" loading={busy} onClick={() => create()}>Create workspace</Button>
               </div>
             </div>
           )}
