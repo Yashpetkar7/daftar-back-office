@@ -1,15 +1,16 @@
 "use client";
-import { AlertTriangle, CheckCheck, Clock, FileCheck2, Gauge, Inbox, Languages, List, MessageSquare, Phone, Sun, Ticket, Circle, Layers, Sparkles, Wand2 } from "lucide-react";
+import { AlertTriangle, CheckCheck, Clock, FileCheck2, Gauge, Inbox, Languages, List, MessageSquare, Phone, Sun, Ticket, Circle, Layers, Sparkles, Wand2, Mail } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { WorkspaceProvider, useWs } from "@/components/workspace";
+import { SearchBox } from "@/components/searchbox";
 import { api, type Pack } from "@/lib/api";
 import { t, u } from "@/lib/i18n";
 import { Badge, Button, Select, Skeleton, cx, useToast } from "@/components/ui";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  sun: Sun, inbox: Inbox, alert: AlertTriangle, check: CheckCheck, chat: MessageSquare, ticket: Ticket, phone: Phone, clock: Clock, gauge: Gauge, list: List, filecheck: FileCheck2, sparkles: Sparkles, wand: Wand2,
+  sun: Sun, inbox: Inbox, alert: AlertTriangle, check: CheckCheck, chat: MessageSquare, ticket: Ticket, phone: Phone, clock: Clock, gauge: Gauge, list: List, filecheck: FileCheck2, sparkles: Sparkles, wand: Wand2, mail: Mail,
 };
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -76,6 +77,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             <p className="truncate text-[15px] font-semibold">{ws.name}</p>
             <p className="truncate text-[12px] text-muted">{t(pack.banner, lang)}</p>
           </div>
+          <SearchBox />
           {demoInfo?.demo_mode && (
             <span className="hidden rounded-md bg-warning-soft px-2 py-1 text-[12px] text-warning lg:inline">{lang === "ar" ? `عرض عام: تُحذف المساحة بعد ${demoInfo.reset_minutes} دقيقة` : `Public demo: deleted after ${demoInfo.reset_minutes} min`}</span>
           )}

@@ -549,3 +549,13 @@ app.include_router(_learning_router)
 from daftar.api.routes_packgen import router as _packgen_router  # noqa: E402
 
 app.include_router(_packgen_router)
+# the small additions: search, Excel export, time saved, payment reminders, notes and owners, audit tamper check
+from daftar.api.routes_auditcheck import router as _auditcheck_router  # noqa: E402
+from daftar.api.routes_export import router as _export_router  # noqa: E402
+from daftar.api.routes_notes import router as _notes_router  # noqa: E402
+from daftar.api.routes_reminders import router as _reminders_router  # noqa: E402
+from daftar.api.routes_search import router as _search_router  # noqa: E402
+from daftar.api.routes_timesaved import router as _timesaved_router  # noqa: E402
+
+for _r in (_auditcheck_router, _export_router, _notes_router, _reminders_router, _search_router, _timesaved_router):
+    app.include_router(_r)

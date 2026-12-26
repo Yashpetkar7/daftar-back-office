@@ -90,6 +90,22 @@ outbox = Table("outbox", metadata, _id(), Column("workspace_id", String, nullabl
 audit = Table("audit", metadata, Column("seq", Integer, primary_key=True, autoincrement=True), Column("workspace_id", String),
               Column("ts", String), Column("actor", String), Column("kind", String), Column("entity", String), Column("entity_id", String),
               Column("from_state", String), Column("to_state", String), Column("detail_json", Text), Column("pack_version", String))
+# Tamper check: each audit entry's hash covers the entry and the hash before it, per workspace (engine/audit_seal.py).
+audit_seals = Table("audit_seals", metadata, Column("seq", Integer, primary_key=True), Column("workspace_id", String, nullable=False),
+                    Column("prev_hash", String, nullable=False), Column("hash", String, nullable=False))
+# Notes and owners on problem orders (services_notes.py).
+set_notes = Table("set_notes", metadata, _id(), Column("workspace_id", String, nullable=False), Column("set_id", String, nullable=False),
+                  Column("author", String, nullable=False), Column("text", Text, nullable=False), Column("created_at", String))
+set_owners = Table("set_owners", metadata, Column("workspace_id", String, primary_key=True), Column("set_id", String, primary_key=True),
+                   Column("owner", String, nullable=False), Column("assigned_by", String), Column("assigned_at", String),
+                   Column("due_date", String))
+# Payment reminder drafts (services_reminders.py): drafts only, Daftar never sends them.
+reminder_drafts = Table("reminder_drafts", metadata, _id(), Column("workspace_id", String, nullable=False),
+                        Column("customer_id", String, nullable=False), Column("invoices_json", Text, nullable=False),
+                        Column("language", String, nullable=False), Column("tone", String, nullable=False),
+                        Column("subject", String), Column("body", Text), Column("total_aed", String),
+                        Column("state", String, nullable=False), Column("created_by", String), Column("created_at", String),
+                        Column("updated_by", String), Column("updated_at", String))
 model_calls = Table("model_calls", metadata, Column("seq", Integer, primary_key=True, autoincrement=True), Column("workspace_id", String),
                     Column("ts", String), Column("task", String), Column("tier", String), Column("model", String),
                     Column("tokens_in", Integer), Column("tokens_out", Integer), Column("latency_ms", Float),

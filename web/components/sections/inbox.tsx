@@ -1,5 +1,6 @@
 "use client";
 import { FileText, Inbox as InboxIcon, PlayCircle, ShieldAlert, Upload, Wand2 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { joinNames, t, u } from "@/lib/i18n";
@@ -15,7 +16,8 @@ export default function Inbox() {
   const toast = useToast();
   const docs = useLoad<Doc[]>(`/api/workspaces/${ws.id}/documents`);
   const [busy, setBusy] = useState<string>();
-  const [open, setOpen] = useState<string | null>(null);
+  const params = useSearchParams();
+  const [open, setOpen] = useState<string | null>(params.get("doc"));
   const [drag, setDrag] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const ar = lang === "ar";
@@ -24,9 +26,18 @@ export default function Inbox() {
     setBusy("upload");
     let n = 0, dup = 0;
     for (const f of Array.from(files)) {
-      if (!/\.(txt|md|csv)$/i.test(f.name)) { toast(`${f.name}: PDFs and photos need the hosted vision model (added at the end). Upload the text export for now.`, "danger"); continue; }
+      if (!/\.(txt|md|csv|pdf)$/i.test(f.name)) {
+        toast(ar ? `${f.name}: الصور والمسح الضوئي تحتاج نموذج الرؤية المستضاف (يضاف في النهاية). ارفع ملف نص أو PDF فيه نص.`
+          : `${f.name}: photos and scans need the hosted vision model (added at the end). Upload a text file or a PDF that contains text.`, "danger"); continue;
+      }
       try {
-        const r = await api<any>(`/api/workspaces/${ws.id}/documents`, { body: { filename: f.name, text: await f.text() }, user: user.id });
+        let r: any;
+        if (/\.pdf$/i.test(f.name)) {  // read on the server from the text printed in the PDF; a scan is refused with a reason
+          const form = new FormData(); form.append("file", f);
+          r = await api<any>(`/api/workspaces/${ws.id}/documents/file`, { form, user: user.id });
+        } else {
+          r = await api<any>(`/api/workspaces/${ws.id}/documents`, { body: { filename: f.name, text: await f.text() }, user: user.id });
+        }
         r.duplicate_upload ? dup++ : n++;
       } catch (e: any) { toast(`${f.name}: ${e.message}`, "danger"); }
     }

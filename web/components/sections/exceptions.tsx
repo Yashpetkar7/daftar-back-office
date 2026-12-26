@@ -1,6 +1,9 @@
 "use client";
 import { AlertTriangle, CheckCircle2, Eye, ShieldCheck } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { ExportButton } from "./export";
+import { SetNotes } from "./setnotes";
 import { api } from "@/lib/api";
 import { aed, joinNames, t, u } from "@/lib/i18n";
 import { useWs } from "@/components/workspace";
@@ -15,7 +18,9 @@ export default function Exceptions() {
   const [tab, setTab] = useState("open");
   const filter = { open: "exception,fix_proposed", done: "written,rejected,approved", matched: "matched", waiting: "linked" }[tab]!;
   const sets = useLoad<any[]>(`/api/workspaces/${ws.id}/sets?state=${filter}`, [tab]);
-  const [open, setOpen] = useState<string | null>(null);
+  const params = useSearchParams();
+  const [open, setOpen] = useState<string | null>(params.get("open"));
+  const owners = useLoad<Record<string, { owner_name: string | null; due_date: string | null; notes: number }>>(`/api/workspaces/${ws.id}/owners`, [open]);
   const ar = lang === "ar";
   const label = (id: string) => t(pack.checks.find((c) => c.id === id)?.label, lang, id);
   const list = sets.data || [];
@@ -23,14 +28,14 @@ export default function Exceptions() {
     <div>
       <PageTitle title={u("exceptions", lang)} sub={ar ? `حيث لا تتطابق ${joinNames(pack.set_documents.map((d) => t(d.name, "ar")), "ar")}. تُظهر كل بطاقة الفرق والإصلاح المقترح.`
           : `Where the ${joinNames(pack.set_documents.map((d) => t(d.name, "en").toLowerCase()), "en")} disagree. Each card shows what differs and the proposed fix.`}
-        right={<Tabs value={tab} onChange={setTab} tabs={[{ id: "open", label: ar ? "مفتوحة" : "Open" }, { id: "done", label: ar ? "منتهية" : "Resolved" },
-          { id: "matched", label: u("matched", lang) }, { id: "waiting", label: ar ? "ناقصة" : "Waiting for documents" }]} />} />
+        right={<><ExportButton kind="exceptions" /><Tabs value={tab} onChange={setTab} tabs={[{ id: "open", label: ar ? "مفتوحة" : "Open" }, { id: "done", label: ar ? "منتهية" : "Resolved" },
+          { id: "matched", label: u("matched", lang) }, { id: "waiting", label: ar ? "ناقصة" : "Waiting for documents" }]} /></>} />
       <ErrorNote err={sets.err} />
       <Card>
         {!sets.data ? <div className="space-y-2 p-5"><Skeleton className="h-10" /><Skeleton className="h-10" /></div>
           : !list.length ? <Empty icon={<CheckCircle2 className="size-5" />} title={tab === "open" ? (ar ? "لا استثناءات" : "No open exceptions") : u("nothing", lang)} sub={tab === "open" ? (ar ? "ارفع المستندات واضغط طابق الآن" : "Upload documents and press Match now.") : undefined} />
           : <Table onRow={(i) => setOpen(list[i].id)} rowKey={(i) => list[i].id}
-              head={[ar ? "الطلب" : "Order", t(pack.labels.customer, lang, "Customer"), ar ? "ما الخطأ" : "What is wrong", ar ? "الحالة" : "State"]}
+              head={[ar ? "الطلب" : "Order", t(pack.labels.customer, lang, "Customer"), ar ? "ما الخطأ" : "What is wrong", ar ? "المسؤول" : "Owner", ar ? "الحالة" : "State"]}
               rows={list.map((s) => [
                 <span key="k" className="mono text-[12px]">{s.link_key}</span>,
                 <span key="c">{s.customer ? (ar ? s.customer.name_ar : s.customer.name_en) : "–"}</span>,
@@ -39,6 +44,9 @@ export default function Exceptions() {
                   {s.needs_review?.length > 0 && <Badge tone="warning"><Eye className="size-3" />{u("needsReview", lang)}</Badge>}
                   {!s.failed.length && s.missing?.length > 0 && <Badge>{(ar ? "ينقص: " : "missing: ") + s.missing.join(", ")}</Badge>}
                 </span>,
+                <span key="o" className="text-[12px]">{owners.data?.[s.id]?.owner_name || <span className="text-muted">–</span>}
+                  {owners.data?.[s.id]?.due_date && <span className="block text-muted">{ar ? "قبل " : "due "}{owners.data[s.id].due_date}</span>}
+                  {(owners.data?.[s.id]?.notes || 0) > 0 && <span className="block text-muted">{owners.data![s.id].notes} {ar ? "ملاحظة" : owners.data![s.id].notes === 1 ? "note" : "notes"}</span>}</span>,
                 <Badge key="s" tone={STATE_TONE[s.state]}>{s.state.replace("_", " ")}</Badge>,
               ])} />}
       </Card>
@@ -99,6 +107,10 @@ function SetDrawer({ id, onClose }: { id: string; onClose: () => void }) {
           <section>
             <h3 className="mb-2 text-[13px] font-semibold text-muted">{ar ? "الإصلاح المقترح" : "Proposed fix"}</h3>
             <div className="space-y-3">{d.proposals.length ? d.proposals.map((p: any) => <ProposalCard key={p.id} p={p} onDone={s.reload} />) : <p className="text-[13px] text-muted">{ar ? "لا اقتراح: يحتاج إلى شخص." : "No fix proposed: a person needs to look at this one."}</p>}</div>
+          </section>
+          <section>
+            <h3 className="mb-2 text-[13px] font-semibold text-muted">{ar ? "المسؤول والملاحظات" : "Owner and notes"}</h3>
+            <SetNotes setId={id} />
           </section>
           <section>
             <h3 className="mb-2 text-[13px] font-semibold text-muted">{ar ? "المستندات" : "Documents"}</h3>

@@ -142,6 +142,20 @@ types and the analyst's views are in the pack and work in the app.
 
 PDFs that contain text are read free and locally (`engine/reader/pdf_text.py`, English, Arabic and bilingual): on 120 clean dev and locked documents printed to PDF by LibreOffice, 408 of 408 header fields and 70 of 72 item tables match reading the same document as text (the 2 differ by one dropped Arabic diacritic). Scans and phone photos have no text and still need the hosted vision model.
 
+## Small additions
+
+- **Search everywhere** (box in the header): orders, papers, customers, invoices, fixes, tickets and notes, ignoring
+  case, separators, accents and Arabic letter forms.
+- **Excel export** of the exceptions, the approvals and the audit log, in English or Arabic; text stays text.
+- **Time saved** on Today: counts from the log, minutes per order from your own timing, all shown and editable.
+- **Payment reminders**: drafts in English or Arabic for overdue invoices, tone by age; disputed invoices left out.
+  Daftar never sends them: you copy, send, and mark as sent.
+- **Notes and owners** on problem orders: who handles it, by when, and what was said.
+- **Tamper check** on the audit log: every entry sealed into a hash chain; the check names any later change.
+
+Every screen control and how it was checked: [docs/CONTROLS.md](docs/CONTROLS.md). `python scripts/check_controls.py`
+replays each control's request on a running server.
+
 ## Public demo (ready, not deployed)
 
 `docker compose up --build` runs the demo image locally on http://localhost:3000: the API and the web app in one

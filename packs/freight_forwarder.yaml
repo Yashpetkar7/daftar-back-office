@@ -276,6 +276,7 @@ ui:
     - {id: tickets, label: {en: Client tickets, ar: تذاكر العملاء}, icon: ticket}
     - {id: learning, label: {en: What Daftar learned, ar: ما تعلّمه دفتر}, icon: sparkles}
     - {id: packbuilder, label: {en: Build a pack, ar: ابنِ حزمة}, icon: wand}
+    - {id: reminders, label: {en: Payment reminders, ar: تذكيرات الدفع}, icon: mail}
     - {id: control, label: {en: Control room, ar: غرفة التحكم}, icon: gauge}
     - {id: audit, label: {en: Audit log, ar: سجل التدقيق}, icon: list}
 

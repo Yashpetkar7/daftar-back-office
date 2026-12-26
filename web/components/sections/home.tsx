@@ -5,6 +5,7 @@ import { useWs } from "@/components/workspace";
 import { fmt, t, u } from "@/lib/i18n";
 import { Card, CardHeader, Skeleton, Stat } from "@/components/ui";
 import { ErrorNote, PageTitle, useLoad } from "./common";
+import { TimeSaved } from "./timesaved";
 
 export default function Home() {
   const { ws, pack, lang } = useWs();
@@ -36,6 +37,7 @@ export default function Home() {
           </Link>
         ))}
       </div>
+      <TimeSaved />
       <Card className="mt-6">
         <CardHeader title={ar ? "ما تتحقق منه هذه الحزمة" : "What this pack checks"} sub={ar ? "القواعد من ملف الحزمة، وتنفذها الشيفرة" : "Rules come from the pack file; code runs them, not the model."} />
         <ul className="grid gap-x-8 gap-y-2 px-5 py-4 text-[13px] sm:grid-cols-2">
