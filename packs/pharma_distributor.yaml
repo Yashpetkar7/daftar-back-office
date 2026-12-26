@@ -139,6 +139,10 @@ matching:
   line_key: gtin
   line_name: description
   fuzzy: {date_window_days: 10, min_line_overlap: 0.6}
+  roles:  # where the money facts are, so the engine can compute credits without knowing this business
+    billed: {alias: invoice, qty: qty, price: unit_price, vat_rate: vat_rate}
+    agreed: {alias: po, price: unit_price}
+    received: {alias: dn, qty: qty_delivered, lot: batch, expiry: expiry}
   checks:
     - {id: gtin_valid, type: gs1_checksum, field: invoice.gtin, severity: block, fixes: [reinvoice],
        label: {en: "GTIN check digit is valid", ar: "رقم GTIN صحيح"}}
@@ -164,10 +168,13 @@ matching:
        label: {en: "Invoice is not a duplicate", ar: "الفاتورة ليست مكررة"}}
 
 actions:
-  - {id: credit_note, tool: erp.create_credit_note, approval: clerk, max_auto_amount_aed: 0, label: {en: Credit note, ar: إشعار دائن}}
-  - {id: reinvoice, tool: erp.create_invoice, approval: clerk, max_auto_amount_aed: 0, label: {en: Corrected invoice, ar: فاتورة مصححة}}
-  - {id: void_duplicate, tool: erp.void_invoice, approval: clerk, max_auto_amount_aed: 0, label: {en: Void duplicate invoice, ar: إلغاء الفاتورة المكررة}}
-  - {id: expiry_return, tool: wms.create_return, approval: pharmacist, max_auto_amount_aed: 0, label: {en: Return of expiring stock, ar: إرجاع بضاعة بسبب تاريخ الصلاحية}}
+  - {id: credit_note, tool: erp.create_credit_note, approval: clerk, max_auto_amount_aed: 0, kind: credit, label: {en: Credit note, ar: إشعار دائن},
+     lead: {en: "Credit AED {amount} to the customer.", ar: "إشعار دائن للعميل بمبلغ {amount} درهم."}}
+  - {id: reinvoice, tool: erp.create_invoice, approval: clerk, max_auto_amount_aed: 0, kind: correct, label: {en: Corrected invoice, ar: فاتورة مصححة},
+     lead: {en: Issue a corrected invoice., ar: إصدار فاتورة مصححة.}}
+  - {id: void_duplicate, tool: erp.void_invoice, approval: clerk, max_auto_amount_aed: 0, kind: void, label: {en: Void duplicate invoice, ar: إلغاء الفاتورة المكررة},
+     lead: {en: "Void the second copy of the invoice; the first one stays.", ar: "إلغاء النسخة المكررة من الفاتورة، وتبقى الأولى."}}
+  - {id: expiry_return, tool: wms.create_return, approval: pharmacist, max_auto_amount_aed: 0, kind: return, label: {en: Return of expiring stock, ar: إرجاع بضاعة بسبب تاريخ الصلاحية}}
   - {id: redeliver, tool: wms.create_redelivery, approval: clerk, max_auto_amount_aed: 0, label: {en: Redeliver missing items, ar: إعادة تسليم الناقص}}
 
 tickets:

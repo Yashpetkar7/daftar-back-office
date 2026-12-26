@@ -13,7 +13,13 @@ from daftar import services as svc
 from daftar.models.gateway import ModelGateway
 
 
-def run(sets_path: Path, generated: Path, limit: int | None = None, url: str = "sqlite:///:memory:") -> dict:
+def run(sets_path: Path, generated: Path, limit: int | None = None, url: str = "sqlite:///:memory:",
+        pack_id: str = "pharma_distributor", fault_checks: dict | None = None) -> dict:
+    from daftar.engine.matcher.fix import credit_action
+    from daftar.packs.loader import get_pack
+    if fault_checks is None:
+        from daftar.gen.synth import FAULT_CHECKS as fault_checks
+    credit = credit_action(get_pack(pack_id))
     eng = dbm.create_engine(url, future=True)
     dbm.init_db(eng)
     recs = [json.loads(l) for l in sets_path.open(encoding="utf-8")]
@@ -21,7 +27,7 @@ def run(sets_path: Path, generated: Path, limit: int | None = None, url: str = "
         recs = recs[:limit]
     gw = ModelGateway()
     with eng.begin() as conn:
-        ws = svc.create_workspace(conn, "eval", "pharma_distributor")["id"]
+        ws = svc.create_workspace(conn, "eval", pack_id)["id"]
         svc.seed_demo(conn, ws, generated)
         hint = svc.master_hint(conn, ws)
         clerk = f"{ws}:clerk"
@@ -69,13 +75,13 @@ def run(sets_path: Path, generated: Path, limit: int | None = None, url: str = "
         has_fault = bool(r["faults"])
         for f in r["faults"]:
             per_fault[f] += 1
-            if flagged and (failed & set(__import__("daftar.gen.synth", fromlist=["FAULT_CHECKS"]).FAULT_CHECKS[f])):
+            if flagged and (failed & set(fault_checks[f])):
                 per_fault_caught[f] += 1
         caught = flagged and bool(failed & exp)
         if has_fault and caught:
             tp += 1
             fix_n += 1
-            got = sorted([{"action": p["action_id"], **({"amount": p["amount"]} if p["action_id"] == "credit_note" else {})}
+            got = sorted([{"action": p["action_id"], **({"amount": p["amount"]} if p["action_id"] == credit else {})}
                           for p in props if p["set_id"] in sids and p["status"] == "pending"], key=lambda x: x["action"])
             want = r["expected_fixes"]
             same = [g["action"] for g in got] == [w["action"] for w in want] and all(

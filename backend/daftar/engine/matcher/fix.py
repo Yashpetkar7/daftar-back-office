@@ -34,39 +34,70 @@ def _d(v) -> Decimal:
     return Decimal(str(v)) if v is not None else Decimal("0")
 
 
+QTY_LIMIT_TYPES = ("lines_vs_field", "period_days")
+MONEY_TYPES = ("within_tolerance", "line_present", *QTY_LIMIT_TYPES)
+DETAIL_TYPES = ("equals", "trn_format", "in_master_data", "gs1_checksum", "not_duplicate")
+
+
 def facts_for(pack: Pack, ev: dict) -> dict:
-    """Money facts per product line, computed in code from the documents (never by a model)."""
+    """Money facts per line, computed in code from the documents (never by a model).
+
+    The pack's matching.roles say which document is billed, which holds the agreed price and which proves what
+    was received; the engine knows nothing else about the business.
+    """
+    roles = pack.matching.roles
+    b, ag, rc = roles.billed, roles.agreed, roles.received
+    key_f = pack.matching.line_key
     failed = [r for r in ev["results"] if not r["passed"] and not r.get("unknown")]
     failed_ids = {r["check_id"] for r in failed}
+    caps: dict[str, int] = {}  # line key -> most that may be billed, from failed quantity-limit checks
+    qty_ref = f"{b.alias}.{b.qty}"
+    qty_checks = {c.id for c in pack.matching.checks if c.type == "within_tolerance" and c.op == "le"
+                  and (c.left or "").replace(".lines.", ".") == qty_ref}
+    for r in failed:
+        if (r["type"] in QTY_LIMIT_TYPES or r["check_id"] in qty_checks) and r.get("line_key") and r.get("right") is not None:
+            lim = int(_d(r["right"]))
+            caps[r["line_key"]] = min(caps.get(r["line_key"], lim), lim)
     lines_out = []
     for g in ev["groups"]:
-        inv = g["lines"].get("invoice", [])
+        inv = g["lines"].get(b.alias, [])
         if not inv:
             continue
-        po = g["lines"].get("po", [])
-        dn = g["lines"].get("dn", [])
-        billed_qty = sum(int(l.get("qty") or 0) for l in inv)
-        inv_price = _d(inv[0].get("unit_price"))
-        rate = inv[0].get("vat_rate") or 0
-        delivered = sum(int(l.get("qty_delivered") or 0) for l in dn)
-        po_price = _d(po[0].get("unit_price")) if po else None
-        fair_qty = min(billed_qty, delivered) if po else 0
-        fair_price = min(inv_price, po_price) if po_price is not None else inv_price
+        agreed = g["lines"].get(ag.alias, []) if ag else []
+        recv = g["lines"].get(rc.alias, []) if rc else []
+        billed_qty = sum(int(l.get(b.qty) or 0) for l in inv)
+        inv_price = _d(inv[0].get(b.price))
+        rate = (inv[0].get(b.vat_rate) or 0) if b.vat_rate else 0
+        received = sum(int(l.get(rc.qty) or 0) for l in recv) if rc else None
+        agreed_price = _d(agreed[0].get(ag.price)) if agreed else None
+        ordered = bool(agreed) if ag else True
+        if not ordered:
+            fair_qty = 0
+        elif received is not None:
+            fair_qty = min(billed_qty, received)
+        else:
+            fair_qty = billed_qty
+        if g["key"] in caps:
+            fair_qty = min(fair_qty, caps[g["key"]])
+        fair_price = min(inv_price, agreed_price) if agreed_price is not None else inv_price
         qty_part = money((billed_qty - fair_qty) * inv_price) if billed_qty > fair_qty else Decimal("0.00")
         price_part = money(fair_qty * (inv_price - fair_price)) if inv_price > fair_price else Decimal("0.00")
-        uom = (po and delivered > 0 and billed_qty > delivered and billed_qty % delivered == 0 and po_price is not None
-               and abs(billed_qty * inv_price - delivered * po_price) <= max(Decimal("1.00"), delivered * po_price * Decimal("0.01")))
+        # same money, different unit (e.g. packs billed as single units): a corrected document, not a credit
+        uom = bool(received and ordered and billed_qty > received and billed_qty % received == 0 and agreed_price is not None
+                   and abs(billed_qty * inv_price - received * agreed_price) <= max(Decimal("1.00"), received * agreed_price * Decimal("0.01")))
         credit = Decimal("0.00") if uom else money(qty_part + vat_of(qty_part, rate) + price_part + vat_of(price_part, rate))
+        lots = []
+        if rc and rc.lot:
+            lots = [{"lot": l.get(rc.lot), "expiry": l.get(rc.expiry) if rc.expiry else None, "qty": l.get(rc.qty)} for l in recv]
         lines_out.append({
-            "key": g["key"], "name": g["name"], "billed_qty": billed_qty, "delivered_qty": delivered, "ordered": bool(po),
-            "invoice_price": str(inv_price), "po_price": str(po_price) if po_price is not None else None, "vat_rate": rate,
-            "unit_mixup": bool(uom), "credit_aed": str(credit),
-            "batches": sorted({l.get("batch") for l in dn if l.get("batch")}),
-            "expiry": [{"batch": l.get("batch"), "expiry": l.get("expiry"), "qty": l.get("qty_delivered")} for l in dn],
+            "key": g["key"], "name": g["name"], "billed_qty": billed_qty, "received_qty": received, "ordered": ordered,
+            "billed_price": str(inv_price), "agreed_price": str(agreed_price) if agreed_price is not None else None, "vat_rate": rate,
+            "capped_qty": caps.get(g["key"]), "unit_mixup": uom, "credit_aed": str(credit),
+            "lots": sorted({x["lot"] for x in lots if x["lot"]}), "lot_expiry": lots,
         })
     vat_over = Decimal("0.00")
     for r in failed:
-        if r["check_id"] and r["type"] == "sum_matches" and r.get("left") is not None and r.get("right") is not None:
+        if r["type"] == "sum_matches" and r.get("left") is not None and r.get("right") is not None:
             diff = money(_d(r["left"]) - _d(r["right"]))
             if diff > 0:
                 vat_over = diff
@@ -75,11 +106,11 @@ def facts_for(pack: Pack, ev: dict) -> dict:
         if r["type"] == "date_after":
             for l in lines_out:
                 if l["key"] == r["line_key"]:
-                    for e in l["expiry"]:
-                        if e["expiry"] == r["left"] and not any(x["batch"] == e["batch"] for x in expiring):
-                            expiring.append({"gtin": l["key"], "name": l["name"], **e})
+                    for e in l["lot_expiry"]:
+                        if e["expiry"] == r["left"] and not any(x["lot"] == e["lot"] for x in expiring):
+                            expiring.append({"key": l["key"], "name": l["name"], **e})
     return {"failed_checks": sorted(failed_ids), "failures": failed, "lines": lines_out, "vat_overcharge_aed": str(vat_over),
-            "expiring": expiring}
+            "expiring": expiring, "line_key": key_f, "lot_field": rc.lot if rc else None}
 
 
 def allowed_actions(pack: Pack, failed_ids: set[str]) -> set[str]:
@@ -89,16 +120,33 @@ def allowed_actions(pack: Pack, failed_ids: set[str]) -> set[str]:
     return out
 
 
+def model_inputs(pack: Pack, facts: dict) -> dict:
+    """What the fix agent sees: the facts, the allowed actions with their kinds, and each check's fixes."""
+    allowed = sorted(allowed_actions(pack, set(facts["failed_checks"])))
+    return {"facts": facts, "allowed_actions": allowed,
+            "action_kinds": {a.id: a.kind for a in pack.actions if a.id in allowed},
+            "action_leads": {a.id: a.lead for a in pack.actions if a.id in allowed and a.lead},
+            "check_fixes": {c.id: list(c.fixes) for c in pack.matching.checks if c.id in facts["failed_checks"]}}
+
+
 @mock_task("propose_fix", ProposeOut)
 def _mock_propose(inputs: dict, tier: str) -> dict:
-    """Free stand-in for the agent: a fixed policy over the code-computed facts."""
+    """Free stand-in for the agent: a fixed policy over the code-computed facts, driven by action kinds."""
     f = inputs["facts"]
     failed = set(f["failed_checks"])
     allowed = set(inputs["allowed_actions"])
+    kinds: dict[str, str] = inputs.get("action_kinds") or {}
+    check_fixes: dict[str, list[str]] = inputs.get("check_fixes") or {}
+    key_f = f.get("line_key") or "key"
+    lot_f = f.get("lot_field") or "lot"
     props: dict[str, dict] = {}
 
+    def of_kind(kind: str, among: list[str] | None = None) -> str | None:
+        pool = among if among is not None else sorted(allowed)
+        return next((a for a in pool if a in allowed and kinds.get(a) == kind), None)
+
     def add(action, en, ar, amount=None, lines=None):
-        if action not in allowed:
+        if action is None or action not in allowed:
             return
         p = props.setdefault(action, {"action_id": action, "reason_en": [], "reason_ar": [], "amount": Decimal("0.00"), "lines": []})
         p["reason_en"].append(en)
@@ -107,59 +155,75 @@ def _mock_propose(inputs: dict, tier: str) -> dict:
             p["amount"] += Decimal(amount)
         p["lines"] += lines or []
 
-    money_checks = {r["check_id"] for r in f["failures"] if r["type"] in ("within_tolerance", "line_present")}
+    money_failures = [r for r in f["failures"] if r["type"] in MONEY_TYPES]
+    money_fixes = sorted({a for r in money_failures for a in check_fixes.get(r["check_id"], [])})
+    credit = of_kind("credit", money_fixes)
+    correct = of_kind("correct", money_fixes) or of_kind("correct")
     for l in f["lines"]:
-        if l["unit_mixup"] and money_checks:
-            add("reinvoice", f"{l['name']}: billed {l['billed_qty']} units against {l['delivered_qty']} boxes at the same value; looks like boxes vs strips.",
-                f"{l['name']}: المفوتر {l['billed_qty']} والمسلَّم {l['delivered_qty']} بالقيمة نفسها؛ يبدو أنه خلط بين العلب والشرائط.")
-        elif Decimal(l["credit_aed"]) > 0 and money_checks:
+        if l["unit_mixup"] and money_failures:
+            add(correct, f"{l['name']}: billed {l['billed_qty']} against {l['received_qty']} received at the same value; looks like a unit mix-up.",
+                f"{l['name']}: المفوتر {l['billed_qty']} والمستلَم {l['received_qty']} بالقيمة نفسها؛ يبدو أنه خلط في وحدة القياس.")
+        elif Decimal(l["credit_aed"]) > 0 and money_failures:
             why, why_ar = [], []
-            if l["billed_qty"] > l["delivered_qty"]:
-                why.append(f"billed {l['billed_qty']}, delivered {l['delivered_qty']}" if l["ordered"] else f"billed {l['billed_qty']} but never ordered")
-                why_ar.append(f"المفوتر {l['billed_qty']} والمسلَّم {l['delivered_qty']}" if l["ordered"]
-                              else f"المفوتر {l['billed_qty']} والصنف لم يُطلب")
-            if l["po_price"] and Decimal(l["invoice_price"]) > Decimal(l["po_price"]):
-                why.append(f"price {l['invoice_price']} vs PO {l['po_price']}")
-                why_ar.append(f"السعر في الفاتورة {l['invoice_price']} وفي أمر الشراء {l['po_price']}")
-            add("credit_note", f"{l['name']}: {', '.join(why)}.", f"{l['name']}: {'، '.join(why_ar)}؛ الفرق {l['credit_aed']} درهم.", l["credit_aed"],
-                [{"gtin": l["key"], "credit_aed": l["credit_aed"]}])
-    if "vat_math" in failed:
-        if Decimal(f["vat_overcharge_aed"]) > 0:
-            add("credit_note", f"VAT overcharged by AED {f['vat_overcharge_aed']}.", f"ضريبة زائدة بمبلغ {f['vat_overcharge_aed']} درهم.",
-                f["vat_overcharge_aed"], [{"vat": f["vat_overcharge_aed"]}])
-        else:
-            add("reinvoice", "Invoice totals do not add up; issue a corrected invoice.", "مجاميع الفاتورة غير صحيحة؛ يلزم إصدار فاتورة مصححة.")
-    for cid, act in (("batch_matches_dn", "reinvoice"), ("buyer_trn_known", "reinvoice"), ("buyer_trn_format", "reinvoice"),
-                     ("gtin_valid", "reinvoice"), ("not_duplicate", "void_duplicate")):
-        if cid in failed:
-            r = next(x for x in f["failures"] if x["check_id"] == cid)
-            add(act, r["detail_en"] or cid, r["detail_ar"] or cid)
+            if not l["ordered"]:
+                why.append(f"billed {l['billed_qty']} but not agreed")
+                why_ar.append(f"المفوتر {l['billed_qty']} وغير متفق عليه")
+            elif l["received_qty"] is not None and l["billed_qty"] > l["received_qty"]:
+                why.append(f"billed {l['billed_qty']}, received {l['received_qty']}")
+                why_ar.append(f"المفوتر {l['billed_qty']} والمستلَم {l['received_qty']}")
+            if l["ordered"] and l.get("capped_qty") is not None and l["billed_qty"] > l["capped_qty"]:
+                why.append(f"billed {l['billed_qty']}, allowed {l['capped_qty']}")
+                why_ar.append(f"المفوتر {l['billed_qty']} والمسموح {l['capped_qty']}")
+            if l["agreed_price"] and Decimal(l["billed_price"]) > Decimal(l["agreed_price"]):
+                why.append(f"price {l['billed_price']} vs agreed {l['agreed_price']}")
+                why_ar.append(f"السعر المفوتر {l['billed_price']} والمتفق عليه {l['agreed_price']}")
+            add(credit, f"{l['name']}: {', '.join(why)}.", f"{l['name']}: {'، '.join(why_ar)}؛ الفرق {l['credit_aed']} درهم.", l["credit_aed"],
+                [{key_f: l["key"], "credit_aed": l["credit_aed"]}])
+    for r in f["failures"]:
+        if r["type"] == "sum_matches":
+            fx = check_fixes.get(r["check_id"], [])
+            if Decimal(f["vat_overcharge_aed"]) > 0 and of_kind("credit", fx):
+                add(of_kind("credit", fx), f"VAT overcharged by AED {f['vat_overcharge_aed']}.", f"ضريبة زائدة بمبلغ {f['vat_overcharge_aed']} درهم.",
+                    f["vat_overcharge_aed"], [{"vat": f["vat_overcharge_aed"]}])
+            else:
+                add(of_kind("correct", fx), "Invoice totals do not add up; ask for a corrected invoice.", "مجاميع الفاتورة غير صحيحة؛ يلزم إصدار فاتورة مصححة.")
+    done = set()
+    for r in f["failures"]:
+        if r["type"] in DETAIL_TYPES and r["check_id"] not in done:
+            done.add(r["check_id"])
+            fx = [a for a in check_fixes.get(r["check_id"], []) if a in allowed]
+            if fx:
+                add(fx[0], r["detail_en"] or r["check_id"], r["detail_ar"] or r["check_id"])
     if f["expiring"]:
-        add("expiry_return", "Return expiring stock: " + "; ".join(f"{e['name']} batch {e['batch']} expires {e['expiry']}" for e in f["expiring"]),
-            "إرجاع بضاعة بسبب تاريخ الصلاحية: " + "؛ ".join(f"{e['batch']} ({e['expiry']})" for e in f["expiring"]),
-            None, [{"gtin": e["gtin"], "batch": e["batch"], "qty": e["qty"]} for e in f["expiring"]])
+        ret = of_kind("return")
+        add(ret, "Return expiring goods: " + "; ".join(f"{e['name']} {e['lot']} expires {e['expiry']}" for e in f["expiring"]),
+            "إرجاع بضاعة بسبب تاريخ الصلاحية: " + "؛ ".join(f"{e['lot']} ({e['expiry']})" for e in f["expiring"]),
+            None, [{key_f: e["key"], lot_f: e["lot"], "qty": e["qty"]} for e in f["expiring"]])
+    leads = inputs.get("action_leads") or {}
     out = []
     for p in props.values():
         # the reason opens with what the fix does, then why; a card that only repeats the problem says nothing about the decision
         amt = money(p["amount"])
-        lead_en, lead_ar = {
-            "credit_note": (f"Credit AED {amt} to the customer.", f"إشعار دائن للعميل بمبلغ {amt} درهم."),
-            "reinvoice": ("Issue a corrected invoice.", "إصدار فاتورة مصححة."),
-            "void_duplicate": ("Void the second copy of the invoice; the first one stays.", "إلغاء النسخة المكررة من الفاتورة، وتبقى الأولى."),
-        }.get(p["action_id"], ("", ""))
+        ld = leads.get(p["action_id"], {})
+        lead_en, lead_ar = (ld.get("en", "").replace("{amount}", str(amt)), ld.get("ar", "").replace("{amount}", str(amt)))
         en, ar = " ".join(p["reason_en"]), " ".join(p["reason_ar"])
         if lead_en and lead_en.rstrip(".").lower() not in en.lower():
             en = f"{lead_en} {en}"
         if lead_ar and lead_ar.rstrip(".") not in ar:
             ar = f"{lead_ar} {ar}"
+        is_credit = kinds.get(p["action_id"]) == "credit"
         out.append({"action_id": p["action_id"], "reason_en": en[:600], "reason_ar": ar[:600],
-                    "amount": str(money(p["amount"])) if p["action_id"] == "credit_note" else None, "lines": p["lines"]})
+                    "amount": str(amt) if is_credit else None, "lines": p["lines"]})
     return {"proposals": out}
 
 
 class GuardResult(BaseModel):
     accepted: list[dict]
     blocked: list[dict]
+
+
+def credit_action(pack: Pack) -> str | None:
+    return next((a.id for a in pack.actions if a.kind == "credit"), None)
 
 
 def guard(pack: Pack, facts: dict, proposals: list[dict]) -> GuardResult:
@@ -178,7 +242,7 @@ def guard(pack: Pack, facts: dict, proposals: list[dict]) -> GuardResult:
             blocked.append({**p, "blocked_reason": "duplicate action"})
             continue
         seen.add(a)
-        if a == "credit_note":
+        if a == credit_action(pack):
             proposed = money(p.get("amount") or "0")
             if proposed <= 0 or code_credit <= 0:
                 blocked.append({**p, "blocked_reason": "no positive disputed amount computed by code"})

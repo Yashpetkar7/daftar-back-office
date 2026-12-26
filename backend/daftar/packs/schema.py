@@ -86,6 +86,8 @@ CheckTypeName = Literal[
     "gs1_checksum",
     "trn_format",
     "line_present",
+    "lines_vs_field",
+    "period_days",
 ]
 
 
@@ -106,12 +108,45 @@ class Check(Strict):
     column: str | None = None
     keys: list[str] | None = None
     doc: str | None = None  # alias the check is about (sum_matches, not_duplicate)
+    where: dict[str, list[str]] | None = None  # only lines whose field holds one of these values (lines_vs_field, period_days)
+    start: str | None = None  # period_days: header date the period starts on (counted as day 1)
+    end: str | None = None  # period_days: header date the period ends on (counted)
+    free: str | int | None = None  # period_days: days not charged: a header field, a number, or "{onboarding_question}"
     fixes: list[str] = []  # action ids that can fix a failure, in order of preference
 
 
 class FuzzyLink(Strict):
     date_window_days: int = 10
     min_line_overlap: float = 0.6
+
+
+class BilledRole(Strict):
+    """Where the billed money is: the document a person pays or gets paid on, and its line fields."""
+    alias: str
+    qty: str
+    price: str
+    vat_rate: str | None = None
+
+
+class AgreedRole(Strict):
+    """The document with the agreed price (an order, a quote)."""
+    alias: str
+    price: str
+
+
+class ReceivedRole(Strict):
+    """The document that proves what was received, and the optional lot and expiry fields on its lines."""
+    alias: str
+    qty: str
+    lot: str | None = None
+    expiry: str | None = None
+
+
+class Roles(Strict):
+    """Which aliases and fields carry money facts, so the engine can compute credits for any pack."""
+    billed: BilledRole
+    agreed: AgreedRole | None = None
+    received: ReceivedRole | None = None
 
 
 class Matching(Strict):
@@ -122,6 +157,7 @@ class Matching(Strict):
     line_key: str = "gtin"
     line_name: str = "description"
     fuzzy: FuzzyLink = FuzzyLink()
+    roles: Roles
     checks: list[Check]
 
 
@@ -131,6 +167,10 @@ class Action(Strict):
     approval: str  # approval level, a key of `approval_levels`
     max_auto_amount_aed: float = 0.0
     label: I18n = {}
+    # what the action does to money: credit (gives back a computed amount), correct (a corrected document),
+    # void (cancels a duplicate), return (goods go back), other. The engine picks fixes by kind, never by id.
+    kind: Literal["credit", "correct", "void", "return", "other"] = "other"
+    lead: I18n = {}  # how a fix card opens, e.g. "Credit AED {amount} to the customer."
 
 
 class TicketType(Strict):
@@ -258,7 +298,8 @@ class Pack(Strict):
             if c.id in seen:
                 errs.append(f"duplicate check id {c.id}")
             seen.add(c.id)
-            for ref in (c.left, c.right, c.field, c.ref):
+            frees = [c.free] if isinstance(c.free, str) and not c.free.startswith("{") else []
+            for ref in (c.left, c.right, c.field, c.ref, c.start, c.end, *frees):
                 if ref is None:
                     continue
                 alias, _, fname = ref.partition(".")
@@ -271,6 +312,16 @@ class Pack(Strict):
                 mm = re.fullmatch(r"\{([a-z0-9_]+)\}", c.min_months)
                 if not mm or mm.group(1) not in q_ids:
                     errs.append(f"check {c.id}: min_months {c.min_months!r} must name an onboarding question")
+            if isinstance(c.free, str) and c.free.startswith("{"):
+                mm = re.fullmatch(r"\{([a-z0-9_]+)\}", c.free)
+                if not mm or mm.group(1) not in q_ids:
+                    errs.append(f"check {c.id}: free {c.free!r} must name an onboarding question")
+            if c.where:
+                la = (c.left or "").partition(".")[0]
+                if la in m.aliases and m.aliases[la] in self.documents:
+                    for wf in c.where:
+                        if self.documents[m.aliases[la]].field(wf) is None:
+                            errs.append(f"check {c.id}: unknown field {wf!r} in where")
             if c.doc is not None and c.doc not in m.aliases:
                 errs.append(f"check {c.id}: unknown doc alias {c.doc!r}")
             if c.type == "in_master_data" and (c.table not in self.entities):
@@ -288,10 +339,27 @@ class Pack(Strict):
                 "not_duplicate": ("keys", "doc"),
                 "sum_matches": ("doc",),
                 "line_present": ("left", "right"),
+                "lines_vs_field": ("left", "right"),
+                "period_days": ("left", "start", "end", "free"),
             }[c.type]
             for n in needs:
                 if getattr(c, n) is None:
                     errs.append(f"check {c.id}: type {c.type} needs {n!r}")
+        rl = m.roles
+        for role, spec, names in (("billed", rl.billed, ("qty", "price", "vat_rate")), ("agreed", rl.agreed, ("price",)),
+                                  ("received", rl.received, ("qty", "lot", "expiry"))):
+            if spec is None:
+                continue
+            if spec.alias not in m.aliases:
+                errs.append(f"matching.roles.{role}: unknown alias {spec.alias!r}")
+                continue
+            dt = self.documents.get(m.aliases[spec.alias])
+            for n in names:
+                v = getattr(spec, n)
+                if v is not None and dt is not None and dt.field(v) is None:
+                    errs.append(f"matching.roles.{role}.{n}: unknown field {v!r} on {m.aliases[spec.alias]!r}")
+        if sum(1 for a in self.actions if a.kind == "credit") > 1:
+            errs.append("only one action may have kind credit (it carries the code-computed amount)")
         for a in self.actions:
             if a.approval not in self.approval_levels:
                 errs.append(f"action {a.id}: unknown approval level {a.approval!r}")

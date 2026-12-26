@@ -29,6 +29,26 @@
           "default": {},
           "title": "Label",
           "type": "object"
+        },
+        "kind": {
+          "default": "other",
+          "enum": [
+            "credit",
+            "correct",
+            "void",
+            "return",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "lead": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Lead",
+          "type": "object"
         }
       },
       "required": [
@@ -37,6 +57,26 @@
         "approval"
       ],
       "title": "Action",
+      "type": "object"
+    },
+    "AgreedRole": {
+      "additionalProperties": false,
+      "description": "The document with the agreed price (an order, a quote).",
+      "properties": {
+        "alias": {
+          "title": "Alias",
+          "type": "string"
+        },
+        "price": {
+          "title": "Price",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alias",
+        "price"
+      ],
+      "title": "AgreedRole",
       "type": "object"
     },
     "Analytics": {
@@ -75,6 +115,43 @@
       "title": "Analytics",
       "type": "object"
     },
+    "BilledRole": {
+      "additionalProperties": false,
+      "description": "Where the billed money is: the document a person pays or gets paid on, and its line fields.",
+      "properties": {
+        "alias": {
+          "title": "Alias",
+          "type": "string"
+        },
+        "qty": {
+          "title": "Qty",
+          "type": "string"
+        },
+        "price": {
+          "title": "Price",
+          "type": "string"
+        },
+        "vat_rate": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vat Rate"
+        }
+      },
+      "required": [
+        "alias",
+        "qty",
+        "price"
+      ],
+      "title": "BilledRole",
+      "type": "object"
+    },
     "Check": {
       "additionalProperties": false,
       "properties": {
@@ -93,7 +170,9 @@
             "not_duplicate",
             "gs1_checksum",
             "trn_format",
-            "line_present"
+            "line_present",
+            "lines_vs_field",
+            "period_days"
           ],
           "title": "Type",
           "type": "string"
@@ -261,6 +340,63 @@
           ],
           "default": null,
           "title": "Doc"
+        },
+        "where": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Where"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End"
+        },
+        "free": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Free"
         },
         "fixes": {
           "default": [],
@@ -542,6 +678,9 @@
             "min_line_overlap": 0.6
           }
         },
+        "roles": {
+          "$ref": "#/$defs/Roles"
+        },
         "checks": {
           "items": {
             "$ref": "#/$defs/Check"
@@ -555,6 +694,7 @@
         "anchor",
         "set",
         "link_by",
+        "roles",
         "checks"
       ],
       "title": "Matching",
@@ -687,6 +827,86 @@
         "type"
       ],
       "title": "OnboardingQuestion",
+      "type": "object"
+    },
+    "ReceivedRole": {
+      "additionalProperties": false,
+      "description": "The document that proves what was received, and the optional lot and expiry fields on its lines.",
+      "properties": {
+        "alias": {
+          "title": "Alias",
+          "type": "string"
+        },
+        "qty": {
+          "title": "Qty",
+          "type": "string"
+        },
+        "lot": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lot"
+        },
+        "expiry": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expiry"
+        }
+      },
+      "required": [
+        "alias",
+        "qty"
+      ],
+      "title": "ReceivedRole",
+      "type": "object"
+    },
+    "Roles": {
+      "additionalProperties": false,
+      "description": "Which aliases and fields carry money facts, so the engine can compute credits for any pack.",
+      "properties": {
+        "billed": {
+          "$ref": "#/$defs/BilledRole"
+        },
+        "agreed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgreedRole"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "received": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReceivedRole"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "billed"
+      ],
+      "title": "Roles",
       "type": "object"
     },
     "TicketType": {

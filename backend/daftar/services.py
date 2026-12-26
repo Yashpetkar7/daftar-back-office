@@ -23,7 +23,7 @@ from daftar.db import (batches, customers, disputes, documents, dumps, invoices,
                        proposals, users, workspaces)
 from daftar.engine.audit import TransitionError, create_with_state, log, transition
 from daftar.engine.matcher.checks import Doc, SetContext, evaluate
-from daftar.engine.matcher.fix import allowed_actions, facts_for, guard
+from daftar.engine.matcher.fix import facts_for, guard, model_inputs
 from daftar.engine.reader.pipeline import read_document
 from daftar.mcp_servers.tools import ToolError, ToolGateway
 from daftar.models.gateway import CallRecord, ModelGateway
@@ -386,10 +386,10 @@ def evaluate_set(conn: Connection, ws_id: str, set_id: str, gateway: ModelGatewa
     transition(conn, ws_id, "set", set_id, "exception", actor, {"failed": sorted({r["check_id"] for r in failed})}, w["pack_version"])
     facts = facts_for(pack, ev)
     gw = gateway or ModelGateway(sink=call_sink(conn))
-    allowed = sorted(allowed_actions(pack, set(facts["failed_checks"])))
-    res = gw.call("propose_fix", {"facts": facts, "allowed_actions": allowed}, workspace_id=ws_id)
+    res = gw.call("propose_fix", model_inputs(pack, facts), workspace_id=ws_id)
     g = guard(pack, facts, res.output["proposals"])
-    invoice_doc = next((d for d in docs if pack.alias_for_doc(d.doc_type) == "invoice"), None)
+    billed = pack.matching.roles.billed.alias
+    invoice_doc = next((d for d in docs if pack.alias_for_doc(d.doc_type) == billed), None)
     inv_no = invoice_doc.fields.get("invoice_number") if invoice_doc else None
     dup_ids = ev.get("duplicates", [])
     created, not_repeated = [], 0
@@ -449,7 +449,7 @@ def _customer_for(conn, ws_id, docs: list[Doc]) -> str | None:
 def _register_invoices(conn, ws_id, pack: Pack, docs: list[Doc], ev: dict, cust):
     dup_ids = set(ev.get("duplicates", []))
     for d in docs:
-        if pack.alias_for_doc(d.doc_type) != "invoice" or d.id in dup_ids:
+        if pack.alias_for_doc(d.doc_type) != pack.matching.roles.billed.alias or d.id in dup_ids:
             continue
         f = d.fields
         if not f.get("invoice_number") or not f.get("seller_trn"):
@@ -470,18 +470,19 @@ def _register_invoices(conn, ws_id, pack: Pack, docs: list[Doc], ev: dict, cust)
 
 
 def _tool_args(pack: Pack, p: dict, facts: dict, inv_no, cust, invoice_doc, dup_ids) -> dict:
-    a = p["action_id"]
+    kind = pack.action(p["action_id"]).kind
     base = {"invoice_number": inv_no, "customer_id": cust, "reason": p["reason_en"][:200]}
-    if a == "credit_note":
+    if kind == "credit":
         return {**base, "amount": p["amount"], "lines": p.get("lines", [])}
-    if a == "expiry_return":
+    if kind == "return":
         value = Decimal("0")
+        key_f = pack.matching.line_key
         for e in p.get("lines", []):
             for l in facts["lines"]:
-                if l["key"] == e.get("gtin"):
-                    value += Decimal(l["invoice_price"]) * int(e.get("qty") or 0)
+                if l["key"] == e.get(key_f):
+                    value += Decimal(l["billed_price"]) * int(e.get("qty") or 0)
         return {**base, "lines": p.get("lines", []), "value_aed": str(money(value))}
-    if a == "void_duplicate":
+    if kind == "void":
         return {**base, "document_id": dup_ids[0] if dup_ids else (invoice_doc.id if invoice_doc else None),
                 "seller_trn": invoice_doc.fields.get("seller_trn") if invoice_doc else None}
     return {**base, "corrections": [r["detail_en"] for r in facts["failures"] if r.get("detail_en")][:10]}
