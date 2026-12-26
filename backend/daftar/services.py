@@ -17,7 +17,7 @@ from rapidfuzz import fuzz
 from sqlalchemy import and_, delete, func, insert, literal_column, select, update
 from sqlalchemy.engine import Connection
 
-from daftar.common import money, now_iso, parse_iso
+from daftar.common import money, normalise_digits, now_iso, parse_iso
 from daftar.config import DATA_DIR
 from daftar.db import (batches, customers, disputes, documents, dumps, invoices, loads, match_sets, model_calls, products,
                        proposals, users, workspaces)
@@ -390,9 +390,18 @@ def evaluate_set(conn: Connection, ws_id: str, set_id: str, gateway: ModelGatewa
     invoice_doc = next((d for d in docs if pack.alias_for_doc(d.doc_type) == "invoice"), None)
     inv_no = invoice_doc.fields.get("invoice_number") if invoice_doc else None
     dup_ids = ev.get("duplicates", [])
-    created = []
+    created, not_repeated = [], 0
+    rejected = conn.execute(select(proposals.c.action_id, proposals.c.amount, proposals.c.args_json, proposals.c.decision_note, proposals.c.id)
+                            .where(and_(proposals.c.set_id == set_id, proposals.c.status == "rejected"))).all()
     for p in g.accepted:
         action = pack.action(p["action_id"])
+        same = next((r for r in rejected if r[0] == action.id and (r[1] or None) == (p.get("amount") or None)
+                     and (loads(r[2], {}) or {}).get("invoice_number") == inv_no), None)
+        if same:  # a person already said no to exactly this fix on this order: keep their reason, do not ask again
+            log(conn, ws_id, actor, "proposal_not_repeated", "set", set_id,
+                {"action": action.id, "amount": p.get("amount"), "rejected_proposal": same[4], "reason": same[3]})
+            not_repeated += 1
+            continue
         pid = "prop_" + uuid.uuid4().hex[:10]
         args = _tool_args(pack, p, facts, inv_no, cust, invoice_doc, dup_ids)
         create_with_state(conn, ws_id, "proposal", {
@@ -412,7 +421,7 @@ def evaluate_set(conn: Connection, ws_id: str, set_id: str, gateway: ModelGatewa
     if created:
         transition(conn, ws_id, "set", set_id, "fix_proposed", actor, {"proposals": created}, w["pack_version"])
     return {"set_id": set_id, "state": "fix_proposed" if created else "exception", "failed": sorted({r["check_id"] for r in failed}),
-            "proposals": created, "blocked": len(g.blocked)}
+            "proposals": created, "blocked": len(g.blocked), "not_repeated": not_repeated}
 
 
 def _customer_for(conn, ws_id, docs: list[Doc]) -> str | None:
@@ -485,6 +494,19 @@ def process_inbox(conn: Connection, ws_id: str, gateway: ModelGateway | None = N
 
 # ---------------- approvals ----------------
 
+def parse_amount(typed) -> Decimal:
+    """An amount as a person types it, in English or Arabic: ٣٠٠ and ۳۰۰ are 300, ٫ and a comma before 1-2 final digits are
+    the decimal point, other commas group thousands. Anything else is refused, never guessed."""
+    t = normalise_digits(str(typed)).strip().replace(" ", "")
+    if re.fullmatch(r"\d+,\d{1,2}", t):
+        t = t.replace(",", ".")
+    elif re.fullmatch(r"\d{1,3}(,\d{3})+(\.\d+)?", t):
+        t = t.replace(",", "")
+    if not re.fullmatch(r"\d+(\.\d+)?", t):
+        raise ValueError(f"not an amount: {typed!r}")
+    return money(t)
+
+
 def decide(conn: Connection, ws_id: str, proposal_id: str, user_id: str, decision: str, note: str | None = None,
            amount: str | None = None) -> dict:
     """A person approves (optionally lowering the amount) or rejects a proposal. Approval runs the write tool."""
@@ -511,12 +533,19 @@ def decide(conn: Connection, ws_id: str, proposal_id: str, user_id: str, decisio
     args = loads(p["args_json"], {})
     vals = {"approver": user_id, "decided_at": now_iso(), "decision_note": note}
     if amount is not None:
-        new_amt = money(amount)
+        try:
+            new_amt = parse_amount(amount)
+        except ValueError:
+            raise ServiceError("an edited amount must be a number, for example 300 or 300.50")
         if p["amount"] is None or new_amt <= 0 or new_amt > money(p["amount"]):
             raise ServiceError("an edited amount must be positive and not above the proposed amount")
         vals["amount"] = str(new_amt)
         args["amount"] = str(new_amt)
-    transition(conn, ws_id, "proposal", proposal_id, "approved", user_id, {"note": note, "amount": vals.get("amount", p["amount"])},
+        if new_amt != money(p["amount"]):  # keep what was proposed, so the record shows both
+            ev = loads(p["evidence_json"], {}) or {}
+            vals["evidence_json"] = dumps({**ev, "proposed_amount": p["amount"]})
+    transition(conn, ws_id, "proposal", proposal_id, "approved", user_id, {"note": note, "amount": vals.get("amount", p["amount"]),
+                                                                          "proposed_amount": p["amount"]},
                w["pack_version"], values=vals)
     args["approval_id"] = proposal_id
     try:

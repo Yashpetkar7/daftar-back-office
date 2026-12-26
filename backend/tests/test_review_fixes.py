@@ -133,3 +133,57 @@ def test_two_demo_workspaces_live_in_one_database(engine, generated):
         svc.seed_demo(conn, a["id"], generated)  # seeding again replaces, never doubles
         n = {w: conn.execute(select(dbm.disputes).where(dbm.disputes.c.workspace_id == w)).all() for w in (a["id"], b["id"])}
     assert len(n[a["id"]]) == len(n[b["id"]]) > 0
+
+
+# ---------------- 4. Decisions: a rejected fix is not proposed again; a lowered amount keeps what was proposed ----------------
+def _demo_sets(conn, w, generated):
+    clerk = f"{w['id']}:clerk"
+    for f in sorted((generated / "demo_inbox").glob("*.txt")):
+        svc.ingest_document(conn, w["id"], f.read_text(encoding="utf-8"), f.name, clerk)
+    svc.process_inbox(conn, w["id"])
+    return conn.execute(select(dbm.proposals).where(and_(dbm.proposals.c.workspace_id == w["id"],
+                                                         dbm.proposals.c.status == "pending"))).mappings().all()
+
+
+from sqlalchemy import and_  # noqa: E402
+
+
+def test_a_rejected_fix_is_not_proposed_again_when_the_order_is_checked_again(ws, generated):
+    eng, w = ws
+    owner = f"{w['id']}:owner"
+    with eng.begin() as conn:
+        p = _demo_sets(conn, w, generated)[0]
+        svc.decide(conn, w["id"], p["id"], owner, "reject", note="The customer agreed to keep this batch.")
+        # the order is opened again (a late paper arrives) and checked again
+        svc.transition(conn, w["id"], "set", p["set_id"], "linked", "test", {"new_document": "late"}, w["pack_version"])
+        out = svc.evaluate_set(conn, w["id"], p["set_id"])
+        again = conn.execute(select(dbm.proposals).where(and_(dbm.proposals.c.set_id == p["set_id"], dbm.proposals.c.status == "pending",
+                                                              dbm.proposals.c.action_id == p["action_id"]))).all()
+        assert not again, out
+        assert out.get("not_repeated") == 1
+        note = conn.execute(select(dbm.audit.c.detail_json).where(and_(dbm.audit.c.entity_id == p["set_id"],
+                                                                       dbm.audit.c.kind == "proposal_not_repeated"))).scalar()
+        assert "keep this batch" in note
+
+
+def test_a_lowered_amount_keeps_what_was_proposed(ws, generated):
+    eng, w = ws
+    owner = f"{w['id']}:owner"
+    with eng.begin() as conn:
+        p = next(x for x in _demo_sets(conn, w, generated) if x["amount"])
+        low = str(svc.money(svc.money(p["amount"]) / 2))
+        svc.decide(conn, w["id"], p["id"], owner, "approve", amount=low)
+        row = conn.execute(select(dbm.proposals).where(dbm.proposals.c.id == p["id"])).mappings().first()
+        assert row["amount"] == low and dbm.loads(row["evidence_json"], {})["proposed_amount"] == p["amount"]
+
+
+@pytest.mark.parametrize("typed,expected", [("٣٠٠", "300.00"), ("300,50", "300.50"), ("٣٠٠٫٥", "300.50"), (" 1,200.5 ", "1200.50"),
+                                            ("۳۰۰", "300.00"), ("300", "300.00")])
+def test_amounts_typed_in_arabic_are_read(typed, expected):
+    assert str(svc.parse_amount(typed)) == expected
+
+
+@pytest.mark.parametrize("typed", ["", "abc", "1,2,3", "3e5", "-5", "NaN", "1.2.3"])
+def test_amounts_that_are_not_amounts_are_refused(typed):
+    with pytest.raises(ValueError):
+        svc.parse_amount(typed)
