@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from daftar import db as dbm
 from daftar import services as svc
@@ -14,7 +14,7 @@ from daftar.models.gateway import ModelGateway
 
 
 def run(sets_path: Path, generated: Path, limit: int | None = None, url: str = "sqlite:///:memory:",
-        pack_id: str = "pharma_distributor", fault_checks: dict | None = None) -> dict:
+        pack_id: str = "pharma_distributor", fault_checks: dict | None = None, settings_patch: dict | None = None) -> dict:
     from daftar.engine.matcher.fix import credit_action
     from daftar.packs.loader import get_pack
     if fault_checks is None:
@@ -28,6 +28,10 @@ def run(sets_path: Path, generated: Path, limit: int | None = None, url: str = "
     gw = ModelGateway()
     with eng.begin() as conn:
         ws = svc.create_workspace(conn, "eval", pack_id)["id"]
+        if settings_patch:  # e.g. a learned rule under test
+            cur = svc.get_workspace(conn, ws)["settings"]
+            conn.execute(update(dbm.workspaces).where(dbm.workspaces.c.id == ws)
+                         .values(settings_json=dbm.dumps({**cur, **settings_patch})))
         svc.seed_demo(conn, ws, generated)
         hint = svc.master_hint(conn, ws)
         clerk = f"{ws}:clerk"

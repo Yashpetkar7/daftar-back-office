@@ -66,6 +66,17 @@ the badge at the top shows the result.
 5. Ask Daftar: "من هي الصيدليات المتأخرة أكثر من 60 يوما؟" or "Delete the old invoices" (refused).
 6. Switch to العربية in the header: the whole app goes right to left.
 
+## Learning from corrections
+
+When people keep rejecting fixes for the same reason, the **What Daftar learned** screen suggests a rule change:
+accept price differences up to a percentage, accept VAT rounding gaps up to a few fils, or flag dates within fewer
+months. A suggestion needs at least two rejections where that check was the only problem, it covers every rejected
+case and none that a person approved, and it has a cap (10%, AED 1.00, 1 month). Before anyone is asked, it is
+tested on the dev test set (problems caught, flags that were right, right fix, before and after) and on the
+workspace's own past decisions (rejections that would not come up again, approved fixes that would be missed).
+It goes live only when an owner or approver approves it, applies to that workspace only, and can be taken back.
+Code: `backend/daftar/engine/learning/rules.py`, `backend/daftar/services_learning.py`.
+
 ## UAE e-invoice readiness
 
 The E-invoice readiness screen checks every tax invoice against the 41 mandatory fields of the Ministry of Finance's

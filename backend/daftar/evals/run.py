@@ -58,12 +58,11 @@ def run(split: str, modules: list[str], pack_id: str = "pharma_distributor") -> 
     hint: dict = {"batches_by_gtin": {}}
     for b in m["batches"]:
         hint["batches_by_gtin"].setdefault(b["gtin"], []).append(b["batch"])
-    if pack_id != "pharma_distributor":
-        from daftar.gen import freight
+    from daftar.gen import fault_checks as _fc
+    fault_checks = _fc(pack_id)
+    anchor_key = pack.doc_for_alias(pack.matching.anchor).field(pack.matching.line_key)
+    if anchor_key is not None and anchor_key.type == "code" and m["products"]:  # same hint the app gives the reader
         hint["known_line_codes"] = {pack.matching.line_key: sorted(p["gtin"] for p in m["products"])}
-        fault_checks = freight.FAULT_CHECKS
-    else:
-        fault_checks = None
     out: dict = {"split": split, "commit": _commit(), "pack": f"{pack.meta.id}@{pack.meta.version}", "model_backend": "mock",
                  "ran_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     if "reader" in modules:

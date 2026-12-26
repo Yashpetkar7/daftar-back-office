@@ -23,6 +23,7 @@ from daftar.db import (batches, customers, disputes, documents, dumps, invoices,
                        proposals, users, workspaces)
 from daftar.engine.audit import TransitionError, create_with_state, log, transition
 from daftar.engine.matcher.checks import Doc, SetContext, evaluate
+from daftar.engine.learning.rules import apply_overrides
 from daftar.engine.matcher.fix import facts_for, guard, model_inputs
 from daftar.engine.reader.pipeline import read_document
 from daftar.mcp_servers.tools import ToolError, ToolGateway
@@ -390,6 +391,7 @@ def evaluate_set(conn: Connection, ws_id: str, set_id: str, gateway: ModelGatewa
     if srow["state"] != "linked":
         return {"set_id": set_id, "state": srow["state"], "skipped": True}
     docs = [_doc_obj(r) for r in _docs_of(conn, ws_id, documents.c.set_id == set_id)]
+    pack = apply_overrides(pack, w["settings"])  # tolerances a person approved from learned rules
     ev = evaluate(pack, w["settings"], docs, set_context(conn, ws_id, pack))
     review = []
     for r in _docs_of(conn, ws_id, documents.c.set_id == set_id):

@@ -366,6 +366,10 @@ def _line_qty_check(pack: Pack, settings: dict, c: Check, by_alias, groups: list
 
 def _sum_check(pack: Pack, c: Check, d: Doc) -> list[CheckResult]:
     probs, probs_ar = [], []
+    tol = Decimal(str(c.tol or 0))  # rounding a person accepted (0 unless a learned rule says otherwise)
+
+    def off(a, b) -> bool:
+        return abs(money(a) - money(b)) > tol
     sub = Decimal("0.00")
     vat = Decimal("0.00")
     for ln in d.lines:
@@ -377,7 +381,7 @@ def _sum_check(pack: Pack, c: Check, d: Doc) -> list[CheckResult]:
             calc = line_total(int(q), p)
         except (ValueError, TypeError):
             continue
-        if lt is not None and money(lt) != calc:
+        if lt is not None and off(lt, calc):
             k = ln.get(pack.matching.line_key)
             probs.append(f"line {ln.get(pack.matching.line_name) or k}: {q} x {p} = {calc}, invoice says {lt}")
             probs_ar.append(f"السطر {k}: المبلغ الصحيح {calc}، والمذكور في الفاتورة {lt}")
@@ -386,13 +390,13 @@ def _sum_check(pack: Pack, c: Check, d: Doc) -> list[CheckResult]:
         vat += vat_of(base, r or 0)
     f = d.fields
     stated_sub, stated_vat, stated_tot = _num(f.get("subtotal")), _num(f.get("vat_total")), _num(f.get("total_with_vat"))
-    if stated_sub is not None and money(stated_sub) != money(sub):
+    if stated_sub is not None and off(stated_sub, sub):
         probs.append(f"subtotal should be {money(sub)}, invoice says {stated_sub}")
         probs_ar.append(f"المجموع الصحيح {money(sub)}، والمذكور في الفاتورة {stated_sub}")
-    if stated_vat is not None and money(stated_vat) != money(vat):
+    if stated_vat is not None and off(stated_vat, vat):
         probs.append(f"VAT should be {money(vat)}, invoice says {stated_vat}")
         probs_ar.append(f"الضريبة الصحيحة {money(vat)}، والمذكورة في الفاتورة {stated_vat}")
-    if stated_tot is not None and stated_sub is not None and stated_vat is not None and money(stated_tot) != money(stated_sub + stated_vat):
+    if stated_tot is not None and stated_sub is not None and stated_vat is not None and off(stated_tot, stated_sub + stated_vat):
         probs.append(f"total should be {money(stated_sub + stated_vat)}, invoice says {stated_tot}")
         probs_ar.append(f"الإجمالي الصحيح {money(stated_sub + stated_vat)}، والمذكور في الفاتورة {stated_tot}")
     ok = not probs

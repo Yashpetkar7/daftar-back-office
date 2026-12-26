@@ -65,6 +65,12 @@ erp_writes = Table("erp_writes", metadata, _id(), Column("workspace_id", String,
 draft_orders = Table("draft_orders", metadata, _id(), Column("workspace_id", String, nullable=False), Column("customer_id", String),
                      Column("lines_json", Text), Column("source", String), Column("status", String), Column("transcript", Text),
                      Column("created_by", String), Column("created_at", String))
+learned_rules = Table("learned_rules", metadata, _id(), Column("workspace_id", String, nullable=False),
+                      Column("pack_id", String, nullable=False), Column("kind", String, nullable=False), Column("check_id", String),
+                      Column("change_json", Text, nullable=False), Column("evidence_json", Text), Column("why_en", Text),
+                      Column("why_ar", Text), Column("test_json", Text), Column("state", String, nullable=False),
+                      Column("created_at", String), Column("decided_by", String), Column("decided_at", String),
+                      Column("decision_note", String))
 tickets = Table("tickets", metadata, _id(), Column("workspace_id", String, nullable=False), Column("customer_id", String),
                 Column("text", Text), Column("language", String), Column("ticket_type", String), Column("invoice_number", String),
                 Column("status", String), Column("resolution_json", Text), Column("created_at", String))

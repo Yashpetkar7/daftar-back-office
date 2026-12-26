@@ -477,3 +477,6 @@ def control(ws_id: str):
 from daftar.api.routes_einvoice import router as _einvoice_router  # noqa: E402
 
 app.include_router(_einvoice_router)
+from daftar.api.routes_learning import router as _learning_router  # noqa: E402
+
+app.include_router(_learning_router)

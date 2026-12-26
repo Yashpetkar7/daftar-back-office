@@ -12,7 +12,7 @@ from sqlalchemy import insert, select, update
 from sqlalchemy.engine import Connection
 
 from daftar.common import now_iso
-from daftar.db import audit, documents, dumps, match_sets, proposals
+from daftar.db import audit, documents, dumps, learned_rules, match_sets, proposals
 
 DOC_TRANSITIONS = {None: {"received"}, "received": {"extracted", "failed"}, "extracted": {"linked"}, "linked": {"linked"}}
 SET_TRANSITIONS = {
@@ -31,8 +31,13 @@ PROPOSAL_TRANSITIONS = {
     "pending": {"approved", "rejected", "superseded", "blocked"},
     "approved": {"written", "failed"},
 }
+RULE_TRANSITIONS = {  # a learned rule: suggested by code, live only after a person approves it
+    None: {"suggested"},
+    "suggested": {"live", "declined"},
+    "live": {"retired"},
+}
 _TABLES = {"document": (documents, DOC_TRANSITIONS), "set": (match_sets, SET_TRANSITIONS),
-           "proposal": (proposals, PROPOSAL_TRANSITIONS)}
+           "proposal": (proposals, PROPOSAL_TRANSITIONS), "rule": (learned_rules, RULE_TRANSITIONS)}
 
 
 class TransitionError(RuntimeError):

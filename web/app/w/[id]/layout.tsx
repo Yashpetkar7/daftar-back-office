@@ -1,5 +1,5 @@
 "use client";
-import { AlertTriangle, CheckCheck, Clock, FileCheck2, Gauge, Inbox, Languages, List, MessageSquare, Phone, Sun, Ticket, Circle, Layers } from "lucide-react";
+import { AlertTriangle, CheckCheck, Clock, FileCheck2, Gauge, Inbox, Languages, List, MessageSquare, Phone, Sun, Ticket, Circle, Layers, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useState } from "react";
@@ -9,7 +9,7 @@ import { t, u } from "@/lib/i18n";
 import { Badge, Button, Select, Skeleton, cx, useToast } from "@/components/ui";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  sun: Sun, inbox: Inbox, alert: AlertTriangle, check: CheckCheck, chat: MessageSquare, ticket: Ticket, phone: Phone, clock: Clock, gauge: Gauge, list: List, filecheck: FileCheck2,
+  sun: Sun, inbox: Inbox, alert: AlertTriangle, check: CheckCheck, chat: MessageSquare, ticket: Ticket, phone: Phone, clock: Clock, gauge: Gauge, list: List, filecheck: FileCheck2, sparkles: Sparkles,
 };
 
 function Shell({ children }: { children: React.ReactNode }) {
