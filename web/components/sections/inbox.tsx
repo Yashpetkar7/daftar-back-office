@@ -63,8 +63,8 @@ export default function Inbox() {
         className={cx("press mb-6 flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-8 text-center", drag ? "border-accent bg-accent-soft/60" : "border-border bg-surface")}>
         <Upload className="size-6 text-muted" />
         <p className="text-sm font-medium">{ar ? "اسحب الملفات هنا" : "Drag text documents here"}</p>
-        <p className="text-[12px] text-muted">.txt exports for now · {ar ? "ملفات PDF والصور مع النموذج المستضاف لاحقًا" : "PDFs and photos arrive with the hosted vision model"}</p>
-        <input ref={fileRef} type="file" multiple accept=".txt,.md,.csv" className="hidden" onChange={(e) => e.target.files && uploadFiles(e.target.files)} />
+        <p className="text-[12px] text-muted">{ar ? "ملفات نصية وملفات PDF فيها نص · الصور والمستندات الممسوحة ضوئيًا مع النموذج المستضاف لاحقًا" : "Text files and PDFs that contain text · photos and scans arrive with the hosted vision model"}</p>
+        <input ref={fileRef} type="file" multiple accept=".txt,.md,.csv,.pdf" className="hidden" onChange={(e) => e.target.files && uploadFiles(e.target.files)} />
         <Button size="sm" onClick={() => fileRef.current?.click()} loading={busy === "upload"}>{u("upload", lang)}</Button>
       </div>
       <Card>

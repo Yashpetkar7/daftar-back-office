@@ -1,0 +1,15 @@
+Daftar Demo Medical Distribution LLC
+Dubai Investments Park, Dubai
+DELIVERY NOTE
+
+DN No: DN-2612-00901X      Dispatch Date: 19/12/2026
+PO Number: P-2612-00901X      Consignee: Desert Rose Pharmacy - Mussafah
+
+S.No  Barcode        Product                                     Batch No  Expiry      Delivered
+------------------------------------------------------------------------------------------------
+1     6291150315654  Amoxicillin 500mg suspension (Saqr Pharma)  N28B5453  24/02/2028  4
+2     6291041217760  Gliclazide 30mg tablets x100 (Nahr Labs)    B29D0961  24/04/2029  6
+3     6291221614051  Sitagliptin 50mg tablets x10 (Gulfmed)      D29J9396  24/09/2029  8
+4     6291041221811  Levothyroxine 50mcg tablets x100 (Gulfmed)  K29A6288  24/01/2029  20
+
+Received by: ____________

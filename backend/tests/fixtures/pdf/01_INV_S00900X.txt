@@ -1,0 +1,17 @@
+Daftar Demo Medical Distribution LLC
+Dubai Investments Park, Dubai
+TAX INVOICE
+
+Inv No: INV-26000900X      Invoice Date: 18/12/2026
+Payment Due: 16/02/2027      PO No: LPO-2612-00900X
+Sold To: Al Bustan Pharmacy - Al Mushrif      Recipient TRN: 100888539336003
+Seller TRN: 100234567800003
+
+S.No  GTIN           Item                                      Lot       Quantity  Rate    VAT Rate  Line Total
+---------------------------------------------------------------------------------------------------------------
+1     6291078824924  Atorvastatin 20mg tablets x100 (Gulfmed)  R29J1077  10        114.75  0%        1,147.50
+2     6291221620304  Omeprazole 20mg capsules x30 (Nahr Labs)  K28D4193  4         128.50  0%        514.00
+
+Subtotal: 1,661.50
+VAT: 83.08
+Amount Due: 1,744.58

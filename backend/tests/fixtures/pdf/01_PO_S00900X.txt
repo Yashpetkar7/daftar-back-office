@@ -1,0 +1,10 @@
+Al Bustan Pharmacy - Al Mushrif
+Purchase Order
+
+Purchase Order No: LPO-2612-00900X      Order Date: 2026-12-16
+Customer Name: Al Bustan Pharmacy - Al Mushrif      Buyer TRN: 100888539336003
+
+No  Barcode        Description                               Qty  Rate
+------------------------------------------------------------------------
+1   6291078824924  Atorvastatin 20mg tablets x100 (Gulfmed)  10   114.75
+2   6291221620304  Omeprazole 20mg capsules x30 (Nahr Labs)  4    128.50

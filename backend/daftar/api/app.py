@@ -19,6 +19,7 @@ from sqlalchemy import and_, desc, func, select
 
 from daftar import db as dbm
 from daftar import services as svc
+from daftar.engine.reader.pdf_text import PdfError, pdf_to_text
 from daftar.config import DATA_DIR, EVALS_DIR
 from daftar.engine.analyst.agent import ask
 from daftar.engine.analyst.guard import SqlRejected, check_and_rewrite, run_readonly
@@ -170,13 +171,23 @@ async def upload_file(ws_id: str, file: UploadFile = File(...), x_user_id: str |
     if len(data) > MAX_UPLOAD:
         raise HTTPException(413, "file too large (2 MB max)")
     name = (file.filename or "").lower()
-    if not name.endswith((".txt", ".md", ".csv")):
-        raise HTTPException(415, "for now upload text exports (.txt). PDFs and photos are read by the hosted vision model, "
-                                 "which is added at the end of the build.")
-    try:
-        text = data.decode("utf-8")
-    except UnicodeDecodeError:
-        raise HTTPException(415, "the file is not UTF-8 text")
+    if name.endswith(".pdf") or data.startswith(b"%PDF"):
+        try:
+            pdf = pdf_to_text(data)
+        except PdfError as e:
+            raise HTTPException(415, f"this PDF cannot be read: {e}")
+        if not pdf.has_text:
+            raise HTTPException(422, "this PDF has no text in it, so it is probably a scan. Scans and photos are read by "
+                                     "the hosted vision model, which is added at the end of the build.")
+        text = pdf.text
+    elif not name.endswith((".txt", ".md", ".csv")):
+        raise HTTPException(415, "for now upload text files (.txt) or PDFs that contain text. Photos are read by the hosted "
+                                 "vision model, which is added at the end of the build.")
+    else:
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            raise HTTPException(415, "the file is not UTF-8 text")
     with tx() as conn:
         u = _user(conn, ws_id, x_user_id)
         return svc.ingest_document(conn, ws_id, text, file.filename, u, _gw(conn))

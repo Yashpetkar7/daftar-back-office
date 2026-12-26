@@ -76,7 +76,7 @@ Read these honestly: the stand-ins are rule systems written next to the generato
 construction. The locked set shows where rules break on wording they have not seen (the analyst and support agent,
 and false alarms when a scan or phone photo garbles a number or loses a row: 30 of 33 locked false alarms, and 14 of
 17 dev ones, are marked "check the reading first"). Those gaps are what the hosted model is for, and these numbers are the baseline it must beat.
-The documents are text renders, not images: PDFs and photos need the hosted vision model.
+PDFs that contain text are read free and locally (`engine/reader/pdf_text.py`, English, Arabic and bilingual): on 120 clean dev and locked documents printed to PDF by LibreOffice, 408 of 408 header fields and 70 of 72 item tables match reading the same document as text (the 2 differ by one dropped Arabic diacritic). Scans and phone photos have no text and still need the hosted vision model.
 
 ## Repo map
 

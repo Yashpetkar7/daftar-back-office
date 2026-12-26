@@ -1,0 +1,13 @@
+Desert Rose Pharmacy - Mussafah
+Purchase Order
+
+P.O. No: P-2612-00901X
+Order Date: 2026-12-17
+Customer: Desert Rose Pharmacy - Mussafah
+
+| # | EAN | Item | Quantity | Rate |
+|---|---|---|---|---|
+| 1 | 6291150315654 | Amoxicillin 500mg suspension (Saqr Pharma) | 4 | 45.75 |
+| 2 | 6291041217760 | Gliclazide 30mg tablets x100 (Nahr Labs) | 6 | 141.50 |
+| 3 | 6291221614051 | Sitagliptin 50mg tablets x10 (Gulfmed) | 8 | 33.25 |
+| 4 | 6291041221811 | Levothyroxine 50mcg tablets x100 (Gulfmed) | 20 | 164.25 |

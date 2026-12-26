@@ -1,0 +1,15 @@
+Daftar Demo Medical Distribution LLC
+Dubai Investments Park, Dubai
+DELIVERY NOTE
+
+Delivery Note No: DN-2612-00900X
+Delivered On: 18/12/2026
+PO No: LPO-2612-00900X
+Consignee: Al Bustan Pharmacy - Al Mushrif
+
+| No | GTIN | Description | Batch No | Expiry Date | Delivered |
+|---|---|---|---|---|---|
+| 1 | 6291078824924 | Atorvastatin 20mg tablets x100 (Gulfmed) | R29J1077 | 24/09/2029 | 10 |
+| 2 | 6291221620304 | Omeprazole 20mg capsules x30 (Nahr Labs) | K28D4193 | 24/04/2028 | 4 |
+
+Received by: ____________
