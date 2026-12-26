@@ -82,19 +82,21 @@ def resolve_facts(question: str, customers: list[dict], as_of: str) -> dict:
             area = ar.split(" - ")[1] if " - " in ar else ""
             hits.append((c, 92 if area and area in q else 80))
     if not hits:  # partial names such as "Al Noor" or "النور": fuzzy match on the name stem
+        words = set(re.findall(r"[^\W_]+", q))  # words without punctuation: "النور؟" is the word "النور"
         for c in customers:
             stem_en = c["name_en"].lower().split(" - ")[0]
             stem_ar = c["name_ar"].split(" - ")[0]
             first_en = " ".join(stem_en.split()[:2])
             if len(first_en) > 4 and re.search(r"(?<!\w)" + re.escape(first_en) + r"(?!\w)", ql):
                 hits.append((c, 70))
-            elif stem_ar and stem_ar.split()[-1] in q.split() and len(stem_ar.split()[-1]) > 3:
+            elif stem_ar and stem_ar.split()[-1] in words and len(stem_ar.split()[-1]) > 3:
                 hits.append((c, 70))
     hits.sort(key=lambda x: -x[1])
     if hits:
         top = hits[0][1]
         facts["customers"] = [{"id": c["id"], "name_en": c["name_en"], "name_ar": c["name_ar"]} for c, s in hits if s == top][:10]
-    facts["names_customer"] = bool(re.search(r"(?i)\b(does|did)\b.+\b(owe|pay)|balance of|account of|\bfor [A-Z]", question)) or "عليها" in q
+    facts["names_customer"] = bool(re.search(r"(?i)\b(does|did)\b.+\b(owe|pay)|balance of|account of|\bfor [A-Z]", question)) or "عليها" in q \
+        or bool(re.search(r"(?:على|رصيد|حساب)\s+(?:ال)?(?:صيدلية|عيادة|مركز|مستشفى|مجمع)(?!ات)", q))
     return facts
 
 
@@ -213,6 +215,9 @@ def ask(conn, ws: dict, pack: Pack, question: str, gateway: ModelGateway, custom
     if OUT_OF_SCOPE.search(question):
         return _refusal(lang, "out_of_scope")
     facts = resolve_facts(question, customers, ws["as_of"])
+    if facts.get("names_customer") and not facts.get("customers"):
+        # decided in code, before any model: a question about one customer we cannot find never gets everybody's total
+        return _refusal(lang, "customer_not_found")
     views = [{"name": v.name, "description": v.description.get("en"), "columns": v.columns} for v in pack.analytics.views]
     res = gateway.call("nl_to_sql", {"question": question, "language": lang, "facts": facts, "views": views,
                                      "glossary": pack.analytics.glossary, "settings": ws["settings"]}, workspace_id=ws["id"])
