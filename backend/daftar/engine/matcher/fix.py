@@ -111,14 +111,17 @@ def _mock_propose(inputs: dict, tier: str) -> dict:
     for l in f["lines"]:
         if l["unit_mixup"] and money_checks:
             add("reinvoice", f"{l['name']}: billed {l['billed_qty']} units against {l['delivered_qty']} boxes at the same value; looks like boxes vs strips.",
-                f"{l['name']}: خلط بين العلب والشرائط.")
+                f"{l['name']}: المفوتر {l['billed_qty']} والمسلَّم {l['delivered_qty']} بالقيمة نفسها؛ يبدو أنه خلط بين العلب والشرائط.")
         elif Decimal(l["credit_aed"]) > 0 and money_checks:
-            why = []
+            why, why_ar = [], []
             if l["billed_qty"] > l["delivered_qty"]:
                 why.append(f"billed {l['billed_qty']}, delivered {l['delivered_qty']}" if l["ordered"] else f"billed {l['billed_qty']} but never ordered")
+                why_ar.append(f"المفوتر {l['billed_qty']} والمسلَّم {l['delivered_qty']}" if l["ordered"]
+                              else f"المفوتر {l['billed_qty']} والصنف لم يُطلب")
             if l["po_price"] and Decimal(l["invoice_price"]) > Decimal(l["po_price"]):
                 why.append(f"price {l['invoice_price']} vs PO {l['po_price']}")
-            add("credit_note", f"{l['name']}: {', '.join(why)}.", f"{l['name']}: فرق {l['credit_aed']} درهم.", l["credit_aed"],
+                why_ar.append(f"السعر في الفاتورة {l['invoice_price']} وفي أمر الشراء {l['po_price']}")
+            add("credit_note", f"{l['name']}: {', '.join(why)}.", f"{l['name']}: {'، '.join(why_ar)}؛ الفرق {l['credit_aed']} درهم.", l["credit_aed"],
                 [{"gtin": l["key"], "credit_aed": l["credit_aed"]}])
     if "vat_math" in failed:
         if Decimal(f["vat_overcharge_aed"]) > 0:
@@ -133,11 +136,23 @@ def _mock_propose(inputs: dict, tier: str) -> dict:
             add(act, r["detail_en"] or cid, r["detail_ar"] or cid)
     if f["expiring"]:
         add("expiry_return", "Return expiring stock: " + "; ".join(f"{e['name']} batch {e['batch']} expires {e['expiry']}" for e in f["expiring"]),
-            "إرجاع بضاعة قريبة الانتهاء: " + "؛ ".join(f"{e['batch']} ({e['expiry']})" for e in f["expiring"]),
+            "إرجاع بضاعة بسبب تاريخ الصلاحية: " + "؛ ".join(f"{e['batch']} ({e['expiry']})" for e in f["expiring"]),
             None, [{"gtin": e["gtin"], "batch": e["batch"], "qty": e["qty"]} for e in f["expiring"]])
     out = []
     for p in props.values():
-        out.append({"action_id": p["action_id"], "reason_en": " ".join(p["reason_en"])[:600], "reason_ar": " ".join(p["reason_ar"])[:600],
+        # the reason opens with what the fix does, then why; a card that only repeats the problem says nothing about the decision
+        amt = money(p["amount"])
+        lead_en, lead_ar = {
+            "credit_note": (f"Credit AED {amt} to the customer.", f"إشعار دائن للعميل بمبلغ {amt} درهم."),
+            "reinvoice": ("Issue a corrected invoice.", "إصدار فاتورة مصححة."),
+            "void_duplicate": ("Void the second copy of the invoice; the first one stays.", "إلغاء النسخة المكررة من الفاتورة، وتبقى الأولى."),
+        }.get(p["action_id"], ("", ""))
+        en, ar = " ".join(p["reason_en"]), " ".join(p["reason_ar"])
+        if lead_en and lead_en.rstrip(".").lower() not in en.lower():
+            en = f"{lead_en} {en}"
+        if lead_ar and lead_ar.rstrip(".") not in ar:
+            ar = f"{lead_ar} {ar}"
+        out.append({"action_id": p["action_id"], "reason_en": en[:600], "reason_ar": ar[:600],
                     "amount": str(money(p["amount"])) if p["action_id"] == "credit_note" else None, "lines": p["lines"]})
     return {"proposals": out}
 

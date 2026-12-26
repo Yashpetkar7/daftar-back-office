@@ -91,7 +91,7 @@ def handle_ticket(conn, ws: dict, pack: Pack, text: str, user_id: str, gateway: 
         out["note"] = "our documents do not show this problem; a person should check with the customer"
         body = ("Dear customer, thank you for your message about invoice {inv}. Our delivery records do not show this issue yet; "
                 "a colleague will review it and get back to you.") if lang != "ar" else \
-               "عزيزنا العميل، شكرًا لرسالتكم بخصوص الفاتورة {inv}. سجلاتنا لا تظهر هذه المشكلة حتى الآن، وسيراجعها أحد الزملاء ويعود إليكم."
+               "عميلنا العزيز، شكرًا لرسالتكم بخصوص الفاتورة {inv}. سجلاتنا لا تظهر هذه المشكلة حتى الآن، وسيراجعها أحد الزملاء ويعود إليكم."
         d = tg.call("support", "mail.draft_reply", {"customer_id": cust, "subject": f"Invoice {inv_no}", "body": body.format(inv=inv_no)})
         out["reply_draft"] = d["draft_id"]
         _save(conn, ws, tid, out)
@@ -101,7 +101,7 @@ def handle_ticket(conn, ws: dict, pack: Pack, text: str, user_id: str, gateway: 
                                                       proposals.c.action_id.in_(t.resolutions)))).mappings().all()
     out["proposals"] = [p["id"] for p in props]
     amount = next((p["amount"] for p in props if p["amount"]), "0.00")
-    detail = "; ".join((r["detail_ar"] if lang == "ar" else r["detail_en"]) for r in confirming if r.get("detail_en"))[:300]
+    detail = ("؛ " if lang == "ar" else "; ").join((r["detail_ar"] if lang == "ar" else r["detail_en"]) for r in confirming if r.get("detail_en"))[:300]
     from daftar.db import customers as cust_t
     crow = conn.execute(select(cust_t).where(and_(cust_t.c.workspace_id == ws["id"], cust_t.c.id == cust))).mappings().first() if cust else None
     cname = (crow["name_ar"] if lang == "ar" else crow["name_en"]) if crow else ("العميل" if lang == "ar" else "customer")

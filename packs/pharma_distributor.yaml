@@ -13,21 +13,21 @@ meta:
 
 onboarding:
   - id: credit_terms_days
-    ask: {en: "What are your usual credit terms?", ar: "ما هي مدة الائتمان المعتادة لديكم؟"}
+    ask: {en: "What are your usual credit terms?", ar: "ما مدة الائتمان المعتادة لديك؟"}
     type: choice
     options: [30, 60, 90]
     default: 60
   - id: order_channels
-    ask: {en: "How do orders reach you?", ar: "كيف تصلكم الطلبات؟"}
+    ask: {en: "How do orders reach you?", ar: "كيف تصلك الطلبات؟"}
     type: multi
     options: [calls, whatsapp, email_pdf, portal]
     default: [calls, email_pdf]
   - id: near_expiry_months
-    ask: {en: "Flag stock that expires within how many months of delivery?", ar: "نبّهني إلى البضاعة التي تنتهي صلاحيتها خلال كم شهرًا من التسليم؟"}
+    ask: {en: "Flag stock that expires within how many months of delivery?", ar: "خلال كم شهر من التسليم نعدّ انتهاء الصلاحية قريبًا؟"}
     type: int
     default: 6
   - id: repacks
-    ask: {en: "Do you repack into your own cartons (SSCC codes)?", ar: "هل تعيدون التعبئة في كراتين خاصة بكم (رموز SSCC)؟"}
+    ask: {en: "Do you repack into your own cartons (SSCC codes)?", ar: "هل تعيد التعبئة في كراتين خاصة بك (رموز SSCC)؟"}
     type: bool
     default: false
   - id: seller_trn
@@ -147,7 +147,7 @@ matching:
     - {id: qty_billed_le_delivered, type: within_tolerance, left: invoice.qty, right: dn.qty_delivered, op: le, tol: 0, severity: block, fixes: [credit_note, reinvoice],
        label: {en: "Billed quantity is not more than delivered", ar: "الكمية المفوترة لا تزيد عن المسلمة"}}
     - {id: price_matches_po, type: within_tolerance, left: invoice.unit_price, right: po.unit_price, op: le, tol_pct: 0.5, severity: block, fixes: [credit_note],
-       label: {en: "Invoice price matches the PO (0.5% tolerance)", ar: "سعر الفاتورة يطابق أمر الشراء"}}
+       label: {en: "Invoice price matches the PO (0.5% tolerance)", ar: "سعر الفاتورة يطابق أمر الشراء (بسماحية \u20680.5%\u2069)"}}
     - {id: batch_matches_dn, type: equals, left: invoice.batch, right: dn.batch, severity: block, fixes: [reinvoice],
        label: {en: "Invoice batch matches the delivered batch", ar: "التشغيلة في الفاتورة تطابق المسلمة"}}
     - {id: not_expired, type: date_after, field: dn.expiry, ref: dn.delivery_date, min_months: 0, severity: block, fixes: [expiry_return],
@@ -167,7 +167,7 @@ actions:
   - {id: credit_note, tool: erp.create_credit_note, approval: clerk, max_auto_amount_aed: 0, label: {en: Credit note, ar: إشعار دائن}}
   - {id: reinvoice, tool: erp.create_invoice, approval: clerk, max_auto_amount_aed: 0, label: {en: Corrected invoice, ar: فاتورة مصححة}}
   - {id: void_duplicate, tool: erp.void_invoice, approval: clerk, max_auto_amount_aed: 0, label: {en: Void duplicate invoice, ar: إلغاء الفاتورة المكررة}}
-  - {id: expiry_return, tool: wms.create_return, approval: pharmacist, max_auto_amount_aed: 0, label: {en: Return of expiring stock, ar: إرجاع بضاعة قريبة الانتهاء}}
+  - {id: expiry_return, tool: wms.create_return, approval: pharmacist, max_auto_amount_aed: 0, label: {en: Return of expiring stock, ar: إرجاع بضاعة بسبب تاريخ الصلاحية}}
   - {id: redeliver, tool: wms.create_redelivery, approval: clerk, max_auto_amount_aed: 0, label: {en: Redeliver missing items, ar: إعادة تسليم الناقص}}
 
 tickets:
@@ -179,7 +179,7 @@ tickets:
     checks: [qty_billed_le_delivered]
     reply:
       en: "Dear {customer}, thank you for flagging invoice {invoice_number}. We checked the delivery note and you are right: {detail}. We have prepared a credit note of AED {amount} for your approval."
-      ar: "عزيزنا {customer}، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. راجعنا إشعار التسليم وملاحظتكم صحيحة: {detail}. أعددنا إشعارًا دائنًا بمبلغ {amount} درهم."
+      ar: "السادة {customer} المحترمين، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. راجعنا إشعار التسليم وملاحظتكم صحيحة: {detail}. أعددنا إشعارًا دائنًا بمبلغ {amount} درهم."
   - id: wrong_price
     label: {en: Wrong price, ar: سعر غير صحيح}
     keywords: ["price", "overcharged", "charged more", "higher than", "rate is wrong", "agreed price", "السعر", "سعر", "أعلى من", "السعر المتفق"]
@@ -188,16 +188,16 @@ tickets:
     checks: [price_matches_po]
     reply:
       en: "Dear {customer}, thank you for flagging invoice {invoice_number}. The price on the invoice is above your PO: {detail}. We have prepared a credit note of AED {amount}."
-      ar: "عزيزنا {customer}، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. السعر في الفاتورة أعلى من أمر الشراء: {detail}. أعددنا إشعارًا دائنًا بمبلغ {amount} درهم."
+      ar: "السادة {customer} المحترمين، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. السعر في الفاتورة أعلى من أمر الشراء: {detail}. أعددنا إشعارًا دائنًا بمبلغ {amount} درهم."
   - id: expired_received
-    label: {en: Expired or near-expiry stock, ar: بضاعة منتهية أو قريبة الانتهاء}
+    label: {en: Expired or near-expiry stock, ar: بضاعة منتهية الصلاحية أو قريبة من انتهائها}
     keywords: ["expired", "expiry", "expires", "near expiry", "short dated", "منتهي", "منتهية", "انتهاء الصلاحية", "قريبة الانتهاء"]
     evidence: [dn]
     resolutions: [expiry_return]
     checks: [not_expired, not_near_expiry]
     reply:
       en: "Dear {customer}, thank you for flagging invoice {invoice_number}. We confirm {detail}. Our pharmacist will arrange a return."
-      ar: "عزيزنا {customer}، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. نؤكد {detail}. سيقوم الصيدلي لدينا بترتيب الإرجاع."
+      ar: "السادة {customer} المحترمين، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. نؤكد ما يلي: {detail}. سيقوم الصيدلي المسؤول لدينا بترتيب الإرجاع."
   - id: wrong_batch
     label: {en: Wrong batch on invoice, ar: تشغيلة خاطئة في الفاتورة}
     keywords: ["batch", "lot number", "wrong lot", "التشغيلة", "رقم الدفعة", "الدفعة"]
@@ -206,7 +206,7 @@ tickets:
     checks: [batch_matches_dn]
     reply:
       en: "Dear {customer}, thank you for flagging invoice {invoice_number}. The batch on the invoice differs from the one we delivered: {detail}. We will send a corrected invoice."
-      ar: "عزيزنا {customer}، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. التشغيلة في الفاتورة تختلف عن المسلمة: {detail}. سنرسل فاتورة مصححة."
+      ar: "السادة {customer} المحترمين، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. التشغيلة في الفاتورة تختلف عن المسلمة: {detail}. سنرسل فاتورة مصححة."
   - id: duplicate_invoice
     label: {en: Billed twice, ar: فاتورة مكررة}
     keywords: ["twice", "duplicate", "billed again", "same invoice", "double", "مرتين", "مكررة", "مكرر"]
@@ -215,7 +215,7 @@ tickets:
     checks: [not_duplicate]
     reply:
       en: "Dear {customer}, thank you for flagging invoice {invoice_number}. {detail}. We will void the duplicate."
-      ar: "عزيزنا {customer}، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. {detail}. سنلغي الفاتورة المكررة."
+      ar: "السادة {customer} المحترمين، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. {detail}. سنلغي الفاتورة المكررة."
   - id: vat_error
     label: {en: VAT error, ar: خطأ في الضريبة}
     keywords: ["vat", "tax amount", "tax is wrong", "الضريبة", "ضريبة القيمة المضافة"]
@@ -224,7 +224,7 @@ tickets:
     checks: [vat_math]
     reply:
       en: "Dear {customer}, thank you for flagging invoice {invoice_number}. {detail}. We will correct it."
-      ar: "عزيزنا {customer}، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. {detail}. سنقوم بتصحيحها."
+      ar: "السادة {customer} المحترمين، شكرًا لتنبيهنا بخصوص الفاتورة {invoice_number}. {detail}. سنقوم بتصحيحها."
 
 analytics:
   views:
@@ -246,7 +246,7 @@ analytics:
   kpis:
     - {id: overdue_aed, label: {en: Overdue, ar: متأخر السداد}, format: aed, sql: "SELECT COALESCE(SUM(outstanding_aed),0) AS v FROM v_ar_aging WHERE days_overdue > 0"}
     - {id: disputed_aed, label: {en: In dispute, ar: قيد النزاع}, format: aed, sql: "SELECT COALESCE(SUM(disputed_aed),0) AS v FROM v_open_disputes"}
-    - {id: near_expiry_value_aed, label: {en: Near-expiry stock, ar: مخزون قريب الانتهاء}, format: aed, sql: "SELECT COALESCE(SUM(value_aed),0) AS v FROM v_near_expiry_stock WHERE months_to_expiry >= 0 AND months_to_expiry < {near_expiry_months}"}
+    - {id: near_expiry_value_aed, label: {en: Near-expiry stock, ar: مخزون قريب من انتهاء الصلاحية}, format: aed, sql: "SELECT COALESCE(SUM(value_aed),0) AS v FROM v_near_expiry_stock WHERE months_to_expiry >= 0 AND months_to_expiry < {near_expiry_months}"}
     - {id: dso_days, label: {en: Days sales outstanding, ar: أيام التحصيل}, format: days, sql: "SELECT ROUND(COALESCE(SUM(outstanding_aed),0) / MAX((SELECT SUM(sales_aed) FROM v_sales_by_customer) / 180.0, 1), 1) AS v FROM v_ar_aging"}
   glossary:
     customer: [pharmacy, pharmacies, clinic, clinics, hospital, customer, customers, client, صيدلية, الصيدليات, صيدليات, عيادة, العيادات, مستشفى, العملاء, عميل]
@@ -267,7 +267,7 @@ ui:
     product: {en: Medicine, ar: دواء}
     products: {en: Medicines, ar: الأدوية}
     order_set: {en: Order, ar: طلب}
-    approver_hint: {en: "Expiry returns need the pharmacist in charge.", ar: "إرجاع البضاعة القريبة الانتهاء يحتاج موافقة الصيدلي المسؤول."}
+    approver_hint: {en: "Expiry returns need the pharmacist in charge.", ar: "إرجاع البضاعة القريبة من انتهاء الصلاحية يحتاج موافقة الصيدلي المسؤول."}
   menu:
     - {id: home, label: {en: Today, ar: اليوم}, icon: sun}
     - {id: inbox, label: {en: Inbox, ar: الوارد}, icon: inbox}
@@ -276,7 +276,7 @@ ui:
     - {id: analyst, label: {en: Ask Daftar, ar: اسأل دفتر}, icon: chat}
     - {id: tickets, label: {en: Pharmacy tickets, ar: تذاكر الصيدليات}, icon: ticket}
     - {id: calls, label: {en: Sales calls, ar: مكالمات المبيعات}, icon: phone}
-    - {id: stock, label: {en: Near-expiry stock, ar: مخزون قريب الانتهاء}, icon: clock}
+    - {id: stock, label: {en: Near-expiry stock, ar: صلاحية المخزون}, icon: clock}
     - {id: control, label: {en: Control room, ar: غرفة التحكم}, icon: gauge}
     - {id: audit, label: {en: Audit log, ar: سجل التدقيق}, icon: list}
 

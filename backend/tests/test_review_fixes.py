@@ -187,3 +187,64 @@ def test_amounts_typed_in_arabic_are_read(typed, expected):
 def test_amounts_that_are_not_amounts_are_refused(typed):
     with pytest.raises(ValueError):
         svc.parse_amount(typed)
+
+
+# ---------------- 5. Arabic wording the reviewers flagged stays fixed ----------------
+import json as _json  # noqa: E402
+import re as _re  # noqa: E402
+
+PACK = get_pack("pharma_distributor")
+
+
+def _arabic_texts(obj):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k == "keywords" or k == "synonyms":  # words customers and papers use, kept on purpose for reading
+                continue
+            if k == "ar" and isinstance(v, str):
+                yield v
+            else:
+                yield from _arabic_texts(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from _arabic_texts(v)
+
+
+def test_customer_letters_address_the_company_politely():
+    texts = list(_arabic_texts(PACK.model_dump()))
+    assert texts and not any("عزيزنا" in t for t in texts)
+    assert sum("السادة {customer} المحترمين" in t for t in texts) >= 6
+
+
+def test_expiry_wording_says_expiry_not_running_out():
+    assert not [t for t in _arabic_texts(PACK.model_dump()) if _re.search(r"قريب(ة)? الانتهاء", t)]
+
+
+def test_arabic_product_names_have_no_english_words(generated):
+    m = _json.loads((generated / "master.json").read_text(encoding="utf-8"))
+    bad = [p["name_ar"] for p in m["products"] if _re.search(r"\b(strips|adult|kids|sachet)\b", p["name_ar"])]
+    assert not bad, bad[:5]
+
+
+def test_money_errors_say_which_number_is_right():
+    from daftar.engine.matcher import checks
+    src = open(checks.__file__, encoding="utf-8").read()
+    assert "وليس" not in src and "مستلمة من قبل" not in src
+
+
+def test_arabic_support_replies_use_the_arabic_semicolon(ws, generated):
+    from daftar.engine.support import agent
+    src = open(agent.__file__, encoding="utf-8").read()
+    assert '"؛ " if lang == "ar"' in src and "عزيزنا" not in src
+
+
+def test_a_fix_says_what_it_does_not_only_what_is_wrong(ws, generated):
+    eng, w = ws
+    with eng.begin() as conn:
+        props = _demo_sets(conn, w, generated)
+    lead = {"credit_note": ("Credit AED", "إشعار دائن"), "reinvoice": ("corrected invoice", "فاتورة مصححة"),
+            "void_duplicate": ("Void", "إلغاء")}
+    for p in props:
+        if p["action_id"] in lead:
+            en, ar = lead[p["action_id"]]
+            assert en.lower() in p["reason_en"].lower() and ar in p["reason_ar"], (p["action_id"], p["reason_en"], p["reason_ar"])

@@ -91,6 +91,7 @@ GENERICS = [
     ("Antiseptic Solution", "محلول مطهر", "otc", ["4.8%"], ["solution"]),
     ("Glucose Test Strips", "شرائط فحص السكر", "supp", ["50 strips"], ["box"]),
 ]
+STRENGTH_AR = {"adult": "للكبار", "kids": "للأطفال", "sachet": "", "50 strips": "50 شريطًا"}  # no English inside Arabic names
 FORM_AR = {
     "tablets": "أقراص", "capsules": "كبسولات", "syrup": "شراب", "suspension": "معلق", "inhaler": "بخاخ", "gel": "جل",
     "pen": "قلم", "drops": "قطرات", "effervescent": "فوار", "gummies": "حلوى مضغ", "spray": "بخاخ", "sachets": "أكياس",
@@ -183,7 +184,7 @@ def make_master(seed: int = 7, n_customers: int = 150, n_products: int = 400) ->
         products.append({
             "gtin": gtin,
             "name_en": f"{gen} {strength} {form}{size_en} ({maker[0]})",
-            "name_ar": f"{gen_ar} {strength} {FORM_AR[form]}{size_ar} ({maker[1]})",
+            "name_ar": " ".join(f"{gen_ar} {STRENGTH_AR.get(strength, strength)} {FORM_AR[form]}{size_ar} ({maker[1]})".split()),
             "generic": gen,
             "pack_size": size,
             "unit": "box",

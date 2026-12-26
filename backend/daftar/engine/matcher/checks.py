@@ -260,7 +260,7 @@ def _run_check(pack, settings, c: Check, by_alias, dups, groups, ctx) -> list[Ch
             is_dup = d in dups or (reg is not None and reg != d.id)
             out.append(CheckResult(c.id, t, c.severity, not is_dup, None, d.id, list(k), None,
                                    "" if not is_dup else f"invoice {k[0]} was already received",
-                                   "" if not is_dup else f"الفاتورة {k[0]} مستلمة من قبل"))
+                                   "" if not is_dup else f"سبق استلام الفاتورة {k[0]}"))
     return out
 
 
@@ -278,7 +278,7 @@ def _sum_check(c: Check, d: Doc) -> list[CheckResult]:
             continue
         if lt is not None and money(lt) != calc:
             probs.append(f"line {ln.get('description') or ln.get('gtin')}: {q} x {p} = {calc}, invoice says {lt}")
-            probs_ar.append(f"السطر {ln.get('gtin')}: {calc} وليس {lt}")
+            probs_ar.append(f"السطر {ln.get('gtin')}: المبلغ الصحيح {calc}، والمذكور في الفاتورة {lt}")
         base = money(lt) if lt is not None else calc
         sub += base
         vat += vat_of(base, r or 0)
@@ -286,13 +286,13 @@ def _sum_check(c: Check, d: Doc) -> list[CheckResult]:
     stated_sub, stated_vat, stated_tot = _num(f.get("subtotal")), _num(f.get("vat_total")), _num(f.get("total_with_vat"))
     if stated_sub is not None and money(stated_sub) != money(sub):
         probs.append(f"subtotal should be {money(sub)}, invoice says {stated_sub}")
-        probs_ar.append(f"المجموع {money(sub)} وليس {stated_sub}")
+        probs_ar.append(f"المجموع الصحيح {money(sub)}، والمذكور في الفاتورة {stated_sub}")
     if stated_vat is not None and money(stated_vat) != money(vat):
         probs.append(f"VAT should be {money(vat)}, invoice says {stated_vat}")
-        probs_ar.append(f"الضريبة {money(vat)} وليس {stated_vat}")
+        probs_ar.append(f"الضريبة الصحيحة {money(vat)}، والمذكورة في الفاتورة {stated_vat}")
     if stated_tot is not None and stated_sub is not None and stated_vat is not None and money(stated_tot) != money(stated_sub + stated_vat):
         probs.append(f"total should be {money(stated_sub + stated_vat)}, invoice says {stated_tot}")
-        probs_ar.append(f"الإجمالي {money(stated_sub + stated_vat)} وليس {stated_tot}")
+        probs_ar.append(f"الإجمالي الصحيح {money(stated_sub + stated_vat)}، والمذكور في الفاتورة {stated_tot}")
     ok = not probs
     return [CheckResult(c.id, c.type, c.severity, ok, None, d.id, str(stated_vat) if stated_vat is not None else None, str(money(vat)),
                         "; ".join(probs), "؛ ".join(probs_ar))]
