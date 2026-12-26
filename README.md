@@ -1,5 +1,7 @@
 # Daftar (دفتر): one AI back office for many businesses
 
+[![checks](https://github.com/Yashpetkar7/daftar-back-office/actions/workflows/ci.yml/badge.svg)](https://github.com/Yashpetkar7/daftar-back-office/actions/workflows/ci.yml)
+
 MAIB capstone MVP. Daftar is a back office for UAE distributors that sell on credit. At sign-up the owner picks
 their business type and Daftar loads a **business pack**: a YAML file that sets the documents it reads, the checks
 it runs, the tickets it handles, the KPIs it shows and the words on every screen. The engine holds no business
@@ -29,17 +31,20 @@ Local models (Ollama etc.) are not used and the gateway refuses local endpoints.
 
 ## Quick start
 
-```bash
-python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-make data      # generate synthetic data (seeded, about 1 second)
-make test      # 65 contract checks and property tests
-make eval      # dev-set scorecard into evals/results/
-make api       # backend on http://localhost:8000  (docs at /docs)
-make web       # frontend on http://localhost:3000 (needs Node 20+)
+One command installs what is missing (a `.venv`, the Python and web packages, the synthetic data) and starts the
+API on http://localhost:8000 and the web app on http://localhost:3000. You need Python 3.11+ and Node 20+.
+
+```powershell
+start.cmd              # Windows (PowerShell or double-click)
+./start.sh             # macOS, Linux
 ```
 
-No `make` (Windows)? Run the commands inside the Makefile by hand, e.g. `cd backend && python -m daftar.gen`.
+The same script runs the other jobs: `start.cmd test` (all tests), `start.cmd eval` (dev scorecard),
+`start.cmd data` (regenerate data), `start.cmd check` (install only). On macOS and Linux `make` works too:
+`make data`, `make test`, `make eval`, `make api`, `make web`.
+
+Every push to GitHub runs the tests, the dev scorecard gate and the web build (`.github/workflows/ci.yml`);
+the badge at the top shows the result.
 
 ### Demo in the browser
 1. Open http://localhost:3000, keep "Pharma distributor", answer three questions, create the workspace.
