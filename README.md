@@ -56,6 +56,14 @@ the badge at the top shows the result.
 5. Ask Daftar: "من هي الصيدليات المتأخرة أكثر من 60 يوما؟" or "Delete the old invoices" (refused).
 6. Switch to العربية in the header: the whole app goes right to left.
 
+## UAE e-invoice readiness
+
+The E-invoice readiness screen checks every tax invoice against the 41 mandatory fields of the Ministry of Finance's
+"UAE Electronic Invoice Mandatory Fields" (V 1.1, 28 October 2026, section 4.1) and gives a fix for each gap. It is a
+readiness check, not the official validator, and Daftar is not an Accredited Service Provider.
+**The field list in `backend/daftar/engine/einvoice/readiness.py` was taken from the PDF through a page reader and still
+has to be compared, field by field, with the original document.**
+
 ## Scores (stand-in model)
 
 The dev set is what the code was built against; the **locked set** uses two document layouts, question phrasings and
