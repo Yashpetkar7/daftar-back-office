@@ -19,7 +19,7 @@ def _a():
 
 def _err(e: svc.ServiceError):
     msg = str(e)
-    return HTTPException(403 if msg.startswith("only the owner") else 404 if "not found" in msg else 409, msg)
+    return HTTPException(403 if msg.startswith(("only the owner", "saving a pack is off")) else 404 if "not found" in msg else 409, msg)
 
 
 @router.get("/api/workspaces/{ws_id}/packbuilder/drafts")
@@ -31,6 +31,8 @@ def drafts(ws_id: str):
 @router.post("/api/workspaces/{ws_id}/packbuilder/draft")
 async def draft(ws_id: str, business_name: str = Form(..., max_length=120), files: list[UploadFile] = File(...),
                 x_user_id: str | None = Header(None)):
+    if len(files) > 8:
+        raise HTTPException(413, "at most 8 sample papers")
     samples = []
     for f in files:
         data = await f.read(MAX_FILE + 1)

@@ -1,8 +1,8 @@
 "use client";
 import { AlertTriangle, CheckCheck, Clock, FileCheck2, Gauge, Inbox, Languages, List, MessageSquare, Phone, Sun, Ticket, Circle, Layers, Sparkles, Wand2 } from "lucide-react";
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
-import { useState } from "react";
+import { useParams, usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { WorkspaceProvider, useWs } from "@/components/workspace";
 import { api, type Pack } from "@/lib/api";
 import { t, u } from "@/lib/i18n";
@@ -18,6 +18,20 @@ function Shell({ children }: { children: React.ReactNode }) {
   const toast = useToast();
   const [packs, setPacks] = useState<Pack[] | null>(null);
   const [switching, setSwitching] = useState(false);
+  const [demoInfo, setDemoInfo] = useState<{ demo_mode: boolean; reset_minutes: number | null } | null>(null);
+  const router = useRouter();
+  useEffect(() => { api<{ demo_mode: boolean; reset_minutes: number | null }>("/api/demo").then(setDemoInfo).catch(() => setDemoInfo(null)); }, []);
+  async function startOver() {
+    try {
+      const w = await api<{ id: string; name: string }>(`/api/workspaces/${ws.id}/demo/reset`, { method: "POST", user: user.id });
+      try {
+        const rec = JSON.parse(localStorage.getItem("daftar:recent") || "[]").filter((x: { id: string }) => x.id !== ws.id);
+        localStorage.setItem("daftar:recent", JSON.stringify([{ id: w.id, name: w.name }, ...rec].slice(0, 5)));
+      } catch { /* the list of recent workspaces is a convenience only */ }
+      toast(lang === "ar" ? "بدأت مساحة عمل جديدة ببيانات تجريبية جديدة." : "Started a fresh workspace with fresh demo data.", "success");
+      router.push(`/w/${w.id}/home`);
+    } catch (e: any) { toast(e.message, "danger"); }
+  }
   async function openSwitch() { setSwitching(true); setPacks(await api<Pack[]>("/api/packs")); }
   async function doSwitch(id: string) {
     try {
@@ -62,6 +76,10 @@ function Shell({ children }: { children: React.ReactNode }) {
             <p className="truncate text-[15px] font-semibold">{ws.name}</p>
             <p className="truncate text-[12px] text-muted">{t(pack.banner, lang)}</p>
           </div>
+          {demoInfo?.demo_mode && (
+            <span className="hidden rounded-md bg-warning-soft px-2 py-1 text-[12px] text-warning lg:inline">{lang === "ar" ? `عرض عام: تُحذف المساحة بعد ${demoInfo.reset_minutes} دقيقة` : `Public demo: deleted after ${demoInfo.reset_minutes} min`}</span>
+          )}
+          {demoInfo?.demo_mode && <Button size="sm" variant="ghost" onClick={startOver}>{lang === "ar" ? "ابدأ من جديد" : "Start over"}</Button>}
           <Badge tone="accent"><Layers className="size-3" />{t(pack.name, lang)} v{pack.version}</Badge>
           {user.role === "owner" && <Button size="sm" onClick={openSwitch}>{u("pack", lang)}</Button>}
           <Button size="sm" variant="ghost" onClick={() => setLang(lang === "en" ? "ar" : "en")} icon={<Languages className="size-4" />}>{lang === "en" ? "العربية" : "English"}</Button>

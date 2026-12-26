@@ -144,6 +144,9 @@ def save_draft(conn: Connection, ws_id: str, did: str, user_id: str) -> dict:
     """Owner only, and only a draft that validates: write it as a pack file, so it can be picked like any other pack."""
     if user_role(conn, ws_id, user_id) not in SAVERS:
         raise ServiceError("only the owner can save a drafted pack")
+    from daftar import config
+    if config.DEMO_MODE:
+        raise ServiceError("saving a pack is off in the public demo; download the file instead")
     r = _row(conn, ws_id, did)
     if r["state"] != "draft":
         raise ServiceError("this draft is already saved")

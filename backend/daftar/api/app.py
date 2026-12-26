@@ -12,12 +12,15 @@ import json
 from contextlib import contextmanager
 from typing import Any
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, desc, func, select
 
+from daftar import config
 from daftar import db as dbm
+from daftar import demo
 from daftar import services as svc
 from daftar.engine.reader.pdf_text import PdfError, pdf_to_text
 from daftar.config import DATA_DIR, EVALS_DIR
@@ -32,9 +35,21 @@ from daftar.models.gateway import ModelGateway
 from daftar.packs.loader import PackError, available_packs, fill_template, get_pack
 
 app = FastAPI(title="Daftar API", version="0.1.0")
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"], allow_credentials=False,
+app.add_middleware(CORSMiddleware, allow_origins=config.WEB_ORIGINS, allow_credentials=False,
                    allow_methods=["*"], allow_headers=["*"])
 MAX_UPLOAD = 2_000_000
+
+
+@app.middleware("http")
+async def demo_limits(request: Request, call_next):
+    """In public demo mode, rate-limit each visitor (by address). Off otherwise."""
+    if config.DEMO_MODE and request.url.path.startswith("/api/"):
+        visitor = demo.visitor_of(request.headers.get("x-forwarded-for"), request.client.host if request.client else None)
+        demo.purge_if_due(dbm.get_engine())
+        why = demo.LIMITER.check(visitor, request.method, request.url.path)
+        if why:
+            return JSONResponse({"detail": why}, status_code=429)
+    return await call_next(request)
 
 
 @contextmanager
@@ -43,6 +58,8 @@ def tx():
     with eng.begin() as conn:
         try:
             yield conn
+        except demo.DemoLimit as e:
+            raise HTTPException(status_code=429, detail=str(e)) from e
         except (svc.ServiceError, PackError, TransitionError, ToolError, SqlRejected, ValueError) as e:
             raise HTTPException(status_code=400, detail=str(e)) from e
 
@@ -112,9 +129,53 @@ class WorkspaceIn(BaseModel):
     seed_demo: bool = True
 
 
+@app.get("/api/scores")
+def scores():
+    """The latest scorecard for each pack and test set, and the latest attack run, for the public scores page."""
+    res = EVALS_DIR / "results"
+    out: dict[str, Any] = {"scorecards": [], "attacks": None}
+    if not res.exists():
+        return out
+    latest: dict[str, Any] = {}
+    for p in sorted(res.glob("*.json")):
+        tag = p.stem.split("_", 1)[1] if "_" in p.stem else p.stem
+        latest[tag] = p
+    for tag, p in sorted(latest.items()):
+        r = json.loads(p.read_text(encoding="utf-8"))
+        if tag == "attacks":
+            out["attacks"] = r
+            continue
+        out["scorecards"].append({"pack": r.get("pack"), "split": r.get("split"), "commit": r.get("commit"), "ran_at": r.get("ran_at"),
+                                  "headline": {k: v for k, v in (r.get("headline") or {}).items() if v is not None},
+                                  "targets": r.get("targets") or {},
+                                  "per_fault_recall": (r.get("matcher") or {}).get("per_fault_recall")})
+    return out
+
+
+@app.get("/api/demo")
+def demo_info():
+    return demo.info()
+
+
+@app.post("/api/workspaces/{ws_id}/demo/reset")
+def demo_reset(ws_id: str, x_user_id: str | None = Header(None)):
+    """Public demo only: a fresh workspace with the same name, pack and demo data; the old one is deleted with all its rows."""
+    if not config.DEMO_MODE:
+        raise HTTPException(404, "starting over is only offered in the public demo")
+    with tx() as conn:
+        _user(conn, ws_id, x_user_id)
+        old = svc.get_workspace(conn, ws_id)
+        demo.check_new_workspace(conn)
+        w = svc.create_workspace(conn, old["name"], old["pack_id"], {k: v for k, v in old["settings"].items() if k != "check_overrides"})
+        svc.seed_demo(conn, w["id"])
+        demo.delete_workspace(conn, ws_id)
+        return svc.get_workspace(conn, w["id"])
+
+
 @app.post("/api/workspaces")
 def create_ws(body: WorkspaceIn):
     with tx() as conn:
+        demo.check_new_workspace(conn)
         w = svc.create_workspace(conn, body.name, body.pack_id, body.answers)
         if body.seed_demo:
             svc.seed_demo(conn, w["id"])
@@ -177,6 +238,7 @@ def _doc_summary(r) -> dict:
 def upload_json(ws_id: str, body: DocIn, x_user_id: str | None = Header(None)):
     with tx() as conn:
         u = _user(conn, ws_id, x_user_id)
+        demo.check_new_document(conn, ws_id)
         return svc.ingest_document(conn, ws_id, body.text, body.filename, u, _gw(conn))
 
 
@@ -205,6 +267,7 @@ async def upload_file(ws_id: str, file: UploadFile = File(...), x_user_id: str |
             raise HTTPException(415, "the file is not UTF-8 text")
     with tx() as conn:
         u = _user(conn, ws_id, x_user_id)
+        demo.check_new_document(conn, ws_id)
         return svc.ingest_document(conn, ws_id, text, file.filename, u, _gw(conn))
 
 
@@ -253,6 +316,7 @@ def demo_inbox_load(ws_id: str, x_user_id: str | None = Header(None), only: str 
         files = [f for f in files if f.name == only]
     with tx() as conn:
         u = _user(conn, ws_id, x_user_id)
+        demo.check_new_document(conn, ws_id, len(files))
         gw = _gw(conn)
         hint = svc.master_hint(conn, ws_id)
         res = [svc.ingest_document(conn, ws_id, f.read_text(encoding="utf-8"), f.name, u, gw, hint) for f in files]

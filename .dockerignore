@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+**/__pycache__
+**/.pytest_cache
+**/.hypothesis
+.venv
+venv
+web/node_modules
+web/.next
+data/
+evals/results/*.md

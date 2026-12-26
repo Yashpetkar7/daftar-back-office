@@ -1,5 +1,6 @@
 // Thin typed client for the Daftar API. Every call names the demo user in X-User-Id (demo auth, not real sign-in).
-export const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// Empty string means "same address as the web page" (the one-container demo image sends /api/* to the API inside it).
+export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export type I18n = { en?: string; ar?: string };
 export type Pack = {

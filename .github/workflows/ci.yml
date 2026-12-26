@@ -29,6 +29,8 @@ jobs:
         run: cd backend && python -m daftar.evals.run --split dev --gate
       - name: Freight dev scorecard (same gate)
         run: cd backend && python -m daftar.evals.run --pack freight_forwarder --split dev --gate
+      - name: Attack suite (fails if any attack gets through)
+        run: cd backend && python -m daftar.evals.attacks
 
   web:
     runs-on: ubuntu-latest
@@ -46,3 +48,17 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
+
+  demo-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the public demo image (built only, never pushed or deployed)
+        run: docker build -t daftar-demo .
+      - name: Start it and check the API answers through the web server
+        run: |
+          docker run -d -p 3000:3000 --name demo daftar-demo
+          for i in $(seq 1 30); do curl -sf localhost:3000/api/demo && break; sleep 2; done
+          curl -sf localhost:3000/api/demo | grep -q '"demo_mode":true'
+          curl -sf -o /dev/null localhost:3000/scores

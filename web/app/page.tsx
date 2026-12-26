@@ -21,6 +21,8 @@ export default function SignUp() {
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState<{ id: string; name: string }[]>([]);
+  const [demoInfo, setDemoInfo] = useState<{ demo_mode: boolean; reset_minutes: number | null } | null>(null);
+  useEffect(() => { api<{ demo_mode: boolean; reset_minutes: number | null }>("/api/demo").then(setDemoInfo).catch(() => setDemoInfo(null)); }, []);
 
   useEffect(() => {
     api<Pack[]>("/api/packs").then((p) => { setPacks(p); if (p[0]) setPackId(p[0].id); }).catch((e) => setErr(e.message));
@@ -65,6 +67,10 @@ export default function SignUp() {
               <li key={x} className="flex items-start gap-3"><span className="mt-0.5 grid size-5 place-items-center rounded-full bg-accent-soft text-accent"><Check className="size-3" /></span>{x}</li>
             ))}
           </ul>
+          <div className="mt-6 flex flex-wrap items-center gap-3 text-[13px]">
+            <Button size="sm" variant="ghost" onClick={() => router.push("/scores")}>See the scores and attack results</Button>
+            {demoInfo?.demo_mode && <span className="rounded-md bg-warning-soft px-2 py-1 text-warning">Public demo: workspaces are deleted after {demoInfo.reset_minutes} minutes. Upload no real papers.</span>}
+          </div>
           {recent.length > 0 && (
             <div className="mt-10">
               <p className="mb-2 text-[13px] text-muted">Continue a workspace</p>

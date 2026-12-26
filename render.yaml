@@ -1,0 +1,14 @@
+# Render blueprint for the free public demo (one Docker web service). Nothing is created until someone
+# connects the repository in Render's dashboard and applies this file.
+services:
+  - type: web
+    name: daftar-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/demo
+    envVars:
+      - key: DAFTAR_DEMO_MODE
+        value: "1"
+      - key: DAFTAR_TRUST_PROXY_HOPS
+        value: "2"

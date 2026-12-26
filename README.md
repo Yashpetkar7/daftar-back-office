@@ -142,6 +142,14 @@ types and the analyst's views are in the pack and work in the app.
 
 PDFs that contain text are read free and locally (`engine/reader/pdf_text.py`, English, Arabic and bilingual): on 120 clean dev and locked documents printed to PDF by LibreOffice, 408 of 408 header fields and 70 of 72 item tables match reading the same document as text (the 2 differ by one dropped Arabic diacritic). Scans and phone photos have no text and still need the hosted vision model.
 
+## Public demo (ready, not deployed)
+
+`docker compose up --build` runs the demo image locally on http://localhost:3000: the API and the web app in one
+container, demo mode on (workspaces deleted after an hour, per-visitor limits, a "Start over" button, pack saving off).
+`/scores` shows the latest scorecards for both packs and the attack results; `python -m daftar.evals.attacks` re-runs
+13 attacks and CI fails if any gets through. Free hosts and the steps for each are in [DEPLOY.md](DEPLOY.md);
+nothing deploys until someone connects a host.
+
 ## Repo map
 
 ```

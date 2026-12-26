@@ -1,0 +1,9 @@
+# The public demo image, run locally: docker compose up --build, then open http://localhost:3000
+services:
+  daftar:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      DAFTAR_DEMO_MODE: "1"
+      DAFTAR_DEMO_RESET_MINUTES: "60"
+    restart: unless-stopped
